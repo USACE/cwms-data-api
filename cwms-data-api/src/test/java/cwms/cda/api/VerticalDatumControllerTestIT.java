@@ -335,8 +335,8 @@ final class VerticalDatumControllerTestIT extends DataApiTestIT {
 
         VerticalDatumInfoList list = Formats.parseContent(contentType, vdiList, VerticalDatumInfoList.class);
 
-        assertEquals(2, list.getVerticalDatumInfoList().size());
-        for (VerticalDatumInfo vdiInfo : list.getVerticalDatumInfoList()) {
+        assertEquals(2, list.getDatumList().size());
+        for (VerticalDatumInfo vdiInfo : list.getDatumList()) {
             assertTrue(vdiInfo.equals(vdi) || vdiInfo.equals(vdi2));
         }
 
