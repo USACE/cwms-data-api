@@ -212,7 +212,7 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
             .contentType(Formats.JSONV1)
             .body(json)
             .header(AUTH_HEADER, USER.toHeaderValue())
-            .queryParam(OVERRIDE_PROTECTION, "false")
+            .queryParam(OVERRIDE_PROTECTION, "true")
         .when()
             .redirects().follow(true)
             .redirects().max(3)
