@@ -377,12 +377,10 @@ public abstract class JooqDao<T> extends Dao<T> {
             retVal = buildUnsupportedOperationException(input);
         } else if (isInvalidOffice(input)) {
             retVal = buildInvalidOffice(input);
-        } else if (isUnsupportedDurationException(input)) {
-            retVal = buildUnsupportedDurationException(input);
         } else if (isValueTooLargeException(input)) {
             retVal = buildFieldLengthExceededException(input);
-        } else if (isTSIDInvalidIntervalException(input)) {
-            retVal = buildInvalidTSIDIntervalException(input);
+        } else if (isTSIDInvalidException(input)) {
+            retVal = buildInvalidTSIDException(input);
         } else if (isBadRequest(input)) {
             retVal = buildBadRequest(input);
         }
@@ -465,46 +463,6 @@ public abstract class JooqDao<T> extends Dao<T> {
         return new BadRequestResponse();
     }
 
-    private static boolean isUnsupportedDurationException(RuntimeException input) {
-        boolean retVal = false;
-
-        Optional<SQLException> optional = getSqlException(input);
-        if (optional.isPresent()) {
-            SQLException sqlException = optional.get();
-
-            List<Integer> codes = List.of(20998);
-            List<String> segments = List.of("No such duration");
-
-            retVal = hasCodeOrMessage(sqlException, codes, segments);
-        }
-        return retVal;
-    }
-
-    private static BadRequestResponse buildUnsupportedDurationException(RuntimeException input) {
-        Throwable cause = input;
-        if (input instanceof DataAccessException) {
-            DataAccessException dae = (DataAccessException) input;
-            cause = dae.getCause();
-        }
-
-        String localizedMessage = cause.getLocalizedMessage();
-
-        if (localizedMessage != null) {
-            String[] parts = localizedMessage.split("\n");
-            for (String part : parts) {
-                String errorMessage = part.replace("'", "").replace("\"", "");
-                if (ORA_CODE.matcher(errorMessage).matches()) {
-                    errorMessage = errorMessage.substring(errorMessage.indexOf("ERROR: ") + 7);
-                    errorMessage = sanitizeOrNull(errorMessage);
-                    Map<String, String> errorDetails = new HashMap<>();
-                    errorDetails.put("message", errorMessage);
-                    return new BadRequestResponse("Duration not supported by the database", errorDetails);
-                }
-            }
-        }
-        return new BadRequestResponse();
-    }
-
 
     public static boolean isNotFound(RuntimeException input) {
         boolean retVal = false;
@@ -542,16 +500,17 @@ public abstract class JooqDao<T> extends Dao<T> {
                 .orElse(false);
     }
 
-    private static boolean isTSIDInvalidIntervalException(RuntimeException input) {
+    private static boolean isTSIDInvalidException(RuntimeException input) {
         return getSqlException(input.getCause()).map(sqlException -> hasCodeAndMessage(sqlException,
                         Arrays.asList(20205, 20998),
                         Arrays.asList("Invalid Time Series Description",
                                 "is not a valid interval",
-                                "INVALID Time Series Identifier")))
+                                "INVALID Time Series Identifier",
+                                "No such duration")))
                 .orElse(false);
     }
 
-    private static InvalidItemException buildInvalidTSIDIntervalException(RuntimeException input) {
+    private static InvalidItemException buildInvalidTSIDException(RuntimeException input) {
         Throwable cause = input.getCause();
         if (input instanceof DataAccessException) {
             DataAccessException dae = (DataAccessException) input;
