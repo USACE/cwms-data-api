@@ -33,6 +33,7 @@ import cwms.cda.data.dto.location.kind.Outlet;
 import cwms.cda.formatters.Formats;
 import cwms.cda.helpers.DTOMatch;
 import fixtures.CwmsDataApiSetupCallback;
+import fixtures.MinimumSchema;
 import io.restassured.filter.log.LogDetail;
 import java.io.IOException;
 import java.io.InputStream;
@@ -352,6 +353,7 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
     }
 
     @Test
+    @MinimumSchema(261101)
     void test_override_protection()
     {
         String json = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(CHANGE_1), GateChange.class);
