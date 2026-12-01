@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     "http://localhost:8081",
   ).origin;
   return {
-    base: "/",
+    base: "./",
     plugins: [react()],
     optimizeDeps: {
       include: ["react-dom/client", "react-router-dom"],

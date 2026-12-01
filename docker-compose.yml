@@ -109,9 +109,14 @@ services:
       start_period: 5s
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.data-api.rule=PathPrefix(`/`)"
-      - "traefik.http.routers.data-api.entryPoints=web"
-      - "traefik.http.services.data-api.loadbalancer.server.port=7000"
+      # - "traefik.http.routers.data-api.rule=PathPrefix(`/`)"
+      # - "traefik.http.routers.data-api.entryPoints=web"
+      # - "traefik.http.services.data-api.loadbalancer.server.port=7000"
+      - "traefik.http.routers.data-api-sub.rule=PathPrefix(`/cda`)"
+      - "traefik.http.middlewares.strip-cda.stripprefix.prefixes=/cda"
+      - "traefik.http.routers.data-api-sub.middlewares=strip-cda"
+      - "traefik.http.routers.data-api-sub.entryPoints=web"
+      - "traefik.http.services.data-api-sub.loadbalancer.server.port=7000"
 
   auth:
     image: quay.io/keycloak/keycloak:26.5

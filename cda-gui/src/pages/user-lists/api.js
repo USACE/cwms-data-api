@@ -1,7 +1,7 @@
 const apiRoot = import.meta.env.VITE_CDA_API_ROOT.replace(/\/$/, "");
 
 export async function request(path, token, options = {}) {
-  const response = await fetch(`${apiRoot}${path}`, {
+  const response = await fetch(`./${apiRoot}${path}`, {
     ...options,
     headers: {
       Accept: "application/json",

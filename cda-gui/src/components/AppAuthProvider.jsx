@@ -56,7 +56,7 @@ const unavailableAuthMethod = {
 };
 
 async function loadDeployedAuthMethod() {
-  const response = await fetch(`${getBasePath()}/swagger-docs`, {
+  const response = await fetch(`./${getBasePath()}/swagger-docs`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   });
@@ -74,7 +74,7 @@ async function loadDeployedAuthMethod() {
   if (spec.components?.securitySchemes?.CwmsAAACacAuth) {
     return createCwmsLoginAuthMethod({
       authUrl: `${window.location.origin}/CWMSLogin`,
-      authCheckUrl: `${getBasePath()}/auth/keys`,
+      authCheckUrl: `./${getBasePath()}/auth/keys`,
     });
   }
   throw new Error(
@@ -118,10 +118,10 @@ export default function AppAuthProvider({ children }) {
       </div>
     );
   }
-
+  const cdaUrl = `./${import.meta.env.VITE_CDA_API_ROOT}`;
   return (
     <AuthConfigurationContext.Provider value={{ error: state.error }}>
-      <AuthProvider method={state.method} cdaUrl={import.meta.env.VITE_CDA_API_ROOT}>
+      <AuthProvider method={state.method} cdaUrl={cdaUrl}>
         {children}
       </AuthProvider>
     </AuthConfigurationContext.Provider>
