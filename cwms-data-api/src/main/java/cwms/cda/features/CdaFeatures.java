@@ -13,5 +13,8 @@ public enum CdaFeatures implements Feature {
     INCLUDE_ERROR_STACK_TRACES,
 
     @Label("Enable office-scoped reusable user lists")
-    USER_LISTS
+    USER_LISTS,
+
+    @Label("Enables location geometry endpoint")
+    LOCATION_GEOMETRY
 }
