@@ -66,6 +66,7 @@ import cwms.cda.api.errors.DeleteConflictException;
 import cwms.cda.api.errors.ExceptionTraceSupport;
 import cwms.cda.data.dao.LocationsDao;
 import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.StatusResponse;
 import cwms.cda.formatters.ContentType;
@@ -391,7 +392,7 @@ public class LocationController implements CrudHandler {
             existingLocation = updatedClearedFields(ctx.body(), contentType.getType(),
                     existingLocation);
             //only store (update) if location does exist
-            Location updatedLocation = getUpdatedLocation(existingLocation, locationFromBody);
+            Location updatedLocation = LocationUtil.updateLocation(existingLocation, locationFromBody);
             if (!updatedLocation.getName().equalsIgnoreCase(existingLocation.getName())) {
                 //if name changed then delete location with old name
                 locationsDao.renameLocation(locationId, updatedLocation);
@@ -499,73 +500,5 @@ public class LocationController implements CrudHandler {
         return om;
     }
 
-    private Location getUpdatedLocation(Location existingLocation, Location updatedLocation) {
-        String updatedName = updatedLocation.getName() == null
-                ? existingLocation.getName() : updatedLocation.getName();
-        Double updatedLatitude = updatedLocation.getLatitude() == null
-                ? existingLocation.getLatitude() : updatedLocation.getLatitude();
-        Double updatedLongitude = updatedLocation.getLongitude() == null
-                ? existingLocation.getLongitude() : updatedLocation.getLongitude();
-        Boolean updatedIsActive = updatedLocation.getActive() == null
-                ? existingLocation.getActive() : updatedLocation.getActive();
-        String updatedPublicName = updatedLocation.getPublicName() == null
-                ? existingLocation.getPublicName() : updatedLocation.getPublicName();
-        String updatedLongName = updatedLocation.getLongName() == null
-                ? existingLocation.getLongName() : updatedLocation.getLongName();
-        String updatedDescription = updatedLocation.getDescription() == null
-                ? existingLocation.getDescription() : updatedLocation.getDescription();
-        String updatedTimeZoneId = updatedLocation.getTimezoneName() == null
-                ? existingLocation.getTimezoneName() : updatedLocation.getTimezoneName();
-        String updatedLocationType = updatedLocation.getLocationType() == null
-                ? existingLocation.getLocationType() : updatedLocation.getLocationType();
-        String updatedLocationKind = updatedLocation.getLocationKind() == null
-                ? existingLocation.getLocationKind() : updatedLocation.getLocationKind();
-        Nation updatedNation = updatedLocation.getNation() == null
-                ? existingLocation.getNation() : updatedLocation.getNation();
-        String updatedStateInitial = updatedLocation.getStateInitial() == null
-                ? existingLocation.getStateInitial() : updatedLocation.getStateInitial();
-        String updatedCountyName = updatedLocation.getCountyName() == null
-                ? existingLocation.getCountyName() : updatedLocation.getCountyName();
-        String updatedNearestCity = updatedLocation.getNearestCity() == null
-                ? existingLocation.getNearestCity() : updatedLocation.getNearestCity();
-        String updatedHorizontalDatum = updatedLocation.getHorizontalDatum() == null
-                ? existingLocation.getHorizontalDatum() : updatedLocation.getHorizontalDatum();
-        Double updatedPublishedLongitude = updatedLocation.getPublishedLongitude() == null
-                ? existingLocation.getPublishedLongitude() : updatedLocation.getPublishedLongitude();
-        Double updatedPublishedLatitude = updatedLocation.getPublishedLatitude() == null
-                ? existingLocation.getPublishedLatitude() : updatedLocation.getPublishedLatitude();
-        String updatedVerticalDatum = updatedLocation.getVerticalDatum() == null
-                ? existingLocation.getVerticalDatum() : updatedLocation.getVerticalDatum();
-        Double updatedElevation = updatedLocation.getElevation() == null
-                ? existingLocation.getElevation() : updatedLocation.getElevation();
-        String updatedElevationUnits = updatedLocation.getElevationUnits() == null
-                ? existingLocation.getElevationUnits() : updatedLocation.getElevationUnits();
-        String updatedMapLabel = updatedLocation.getMapLabel() == null
-                ? existingLocation.getMapLabel() : updatedLocation.getMapLabel();
-        String updatedBoundingOfficeId = updatedLocation.getBoundingOfficeId() == null
-                ? existingLocation.getBoundingOfficeId() : updatedLocation.getBoundingOfficeId();
-        String updatedOfficeId = updatedLocation.getOfficeId() == null
-                ? existingLocation.getOfficeId() : updatedLocation.getOfficeId();
-        return new Location.Builder(updatedName, updatedLocationKind,
-                ZoneIdHelper.parseZoneIdWithAliases(updatedTimeZoneId), updatedLatitude, updatedLongitude,
-                updatedHorizontalDatum, updatedOfficeId)
-                .withActive(updatedIsActive)
-                .withPublicName(updatedPublicName)
-                .withLongName(updatedLongName)
-                .withDescription(updatedDescription)
-                .withLocationType(updatedLocationType)
-                .withNation(updatedNation)
-                .withStateInitial(updatedStateInitial)
-                .withCountyName(updatedCountyName)
-                .withNearestCity(updatedNearestCity)
-                .withPublishedLongitude(updatedPublishedLongitude)
-                .withPublishedLatitude(updatedPublishedLatitude)
-                .withVerticalDatum(updatedVerticalDatum)
-                .withElevation(updatedElevation)
-                .withElevationUnits(updatedElevationUnits)
-                .withMapLabel(updatedMapLabel)
-                .withBoundingOfficeId(updatedBoundingOfficeId)
-                .build();
-    }
 
 }
