@@ -525,6 +525,15 @@ public abstract class JooqDao<T> extends Dao<T> {
             if (CURRENT_SCHEMA_VERSION <= SCHEMA_VERSION.V2025_07_01.numeric() && parts.length > 2) {
                 errorMessage = parts[1];
             }
+            String err = localizedMessage.replace("\"", "");
+            parts = err.split("\n");
+            for (String part : parts) {
+                if (ORA_CODE.matcher(part).matches()) {
+                    String error = part.substring(errorMessage.indexOf("ERROR: ") + 7);
+                    error = sanitizeOrNull(error);
+                    return new InvalidItemException(error, cause);
+                }
+            }
             return new InvalidItemException(String.format("Invalid time series description: %s",
                     errorMessage), cause);
         }

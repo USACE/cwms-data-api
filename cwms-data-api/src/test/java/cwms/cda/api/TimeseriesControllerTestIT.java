@@ -2926,7 +2926,7 @@ final class TimeseriesControllerTestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_BAD_REQUEST))
             .body("details.message", equalTo("INVALID Time Series Identifier "
-                + "Buckhorn.Temp-Water.Inst.1Day.3Month.cda-test: No such duration"));
+                + "Buckhorn.Temp-Water.Total.1Day.3Month.cda-test: No such duration"));
     }
 
     @Test
