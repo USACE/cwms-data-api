@@ -98,7 +98,7 @@ export default function SwaggerUI() {
     async function initSwagger() {
       let spec;
       try {
-        const response = await fetch(`${getBasePath()}/swagger-docs`, {
+        const response = await fetch(`./${getBasePath()}/swagger-docs`, {
           headers: {
             Accept: "application/json",
           },

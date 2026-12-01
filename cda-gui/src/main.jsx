@@ -31,6 +31,7 @@ import ApiKeyHelp from "./pages/api-keys/help.jsx";
 import { routePaths } from "./route-paths";
 import AppAuthProvider from "./components/AppAuthProvider.jsx";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary.jsx";
+import { getBasePath } from "./utils/base.js";
 
 const queryClient = new QueryClient();
 const routeComponents = {
@@ -48,7 +49,8 @@ const routeComponents = {
   "api-keys": ApiKeys,
   "api-key-help": ApiKeyHelp,
 };
-
+const baseEl = document.querySelector("base");
+const basename = baseEl ? new URL(baseEl.href).pathname : "/";
 const router = createBrowserRouter(
   [
     {
@@ -62,11 +64,18 @@ const router = createBrowserRouter(
             ? { index: true, element: <Component /> }
             : { path, element: <Component /> };
         }),
+        {
+          path: `./${getBasePath()}/swagger-docs}`,
+          loader: () => {
+            window.location.href = `./${getBasePath()}/swagger-docs}`;
+            return null;
+          },
+        },
         { path: "*", element: <NotFound /> },
       ],
     },
   ],
-  { basename: "/" },
+  { basename: basename },
 );
 
 ReactDOM.createRoot(document.getElementById("root")).render(

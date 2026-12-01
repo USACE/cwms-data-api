@@ -56,7 +56,7 @@ const unavailableAuthMethod = {
 };
 
 async function loadDeployedAuthMethod() {
-  const response = await fetch(`${getBasePath()}/swagger-docs`, {
+  const response = await fetch(`./${getBasePath()}/swagger-docs`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   });

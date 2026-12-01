@@ -22,7 +22,10 @@ import SaveKeyDialog from "./SaveKeyDialog";
 import RevokeKeyDialog from "./RevokeKeyDialog";
 import KeyFeedback from "./KeyFeedback";
 import KeyAccessWarning from "./KeyAccessWarning";
-const cdaUrl = import.meta.env.VITE_CDA_API_ROOT;
+import { getBasePath } from "../../../utils/base";
+
+const cdaUrl = `./${getBasePath()}`;
+
 export default function KeyManager({ token }) {
   const [params] = useSearchParams();
   const { profile } = useAuth();
