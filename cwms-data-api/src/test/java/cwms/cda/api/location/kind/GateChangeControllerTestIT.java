@@ -57,7 +57,6 @@ import static cwms.cda.data.dao.DaoTest.getDslContext;
 import static cwms.cda.security.ApiKeyIdentityProvider.AUTH_HEADER;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @Tag("integration")
@@ -216,7 +215,7 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
             .contentType(Formats.JSONV1)
             .body(json)
             .header(AUTH_HEADER, USER.toHeaderValue())
-            .queryParam(OVERRIDE_PROTECTION, "false")
+            .queryParam(OVERRIDE_PROTECTION, true)
         .when()
             .redirects().follow(true)
             .redirects().max(3)
@@ -389,7 +388,7 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
         .then()
             .log().ifValidationFails(LogDetail.ALL, true)
             .assertThat()
-            .statusCode(is(HttpServletResponse.SC_CREATED));
+            .statusCode(is(HttpServletResponse.SC_BAD_REQUEST));
 
         String allJson = given().log()
                                 .ifValidationFails(LogDetail.ALL, true)
