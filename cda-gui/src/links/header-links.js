@@ -4,7 +4,7 @@ export default [
   {
     id: "home",
     text: "Home",
-    href: "/",
+    href: "./",
   },
   {
     id: "swagger",
@@ -14,55 +14,55 @@ export default [
       {
         id: "swagger-ui",
         text: "Swagger UI",
-        href: "/swagger-ui",
+        href: "./swagger-ui",
       },
       {
         id: "swagger-schema",
         text: "Swagger Docs Schema",
-        href: `${getBasePath()}/swagger-docs`,
+        href: `./${getBasePath()}/swagger-docs`,
       },
     ],
   },
   {
     id: "tools",
     text: "Tools",
-    href: "/data-query",
+    href: "./data-query",
     children: [
       {
         id: "data-query",
         text: "Data Query",
-        href: "/data-query",
+        href: "./data-query",
       },
       {
         id: "location-search",
         text: "Location Search",
-        href: "/location-search",
+        href: "./location-search",
       },
     ],
   },
   {
     id: "users",
     text: "Users",
-    href: "/users",
+    href: "./users",
     children: [
       {
         id: "user-management",
         text: "User Management",
-        href: "/users",
+        href: "./users",
       },
       {
         id: "user-lists",
         text: "User Lists",
-        href: "/user-lists",
+        href: "./user-lists",
       },
       {
         id: "user-roles",
         text: "User Roles",
-        href: "/user-roles",
+        href: "./user-roles",
       },
     ],
   },
-  { id: "api-keys", text: "API Keys", href: "/api-keys", requiresAuth: true },
+  { id: "api-keys", text: "API Keys", href: "./api-keys", requiresAuth: true },
   {
     id: "help",
     text: "Help",
@@ -86,22 +86,22 @@ export default [
       {
         id: "regex",
         text: "Regular Expressions",
-        href: "/regexp",
+        href: "./regexp",
       },
       {
         id: "rsql",
         text: "Filter Expressions (RSQL)",
-        href: "/filter-expressions",
+        href: "./filter-expressions",
       },
       {
         id: "times",
         text: "Timestamps (times)",
-        href: "/timestamps",
+        href: "./timestamps",
       },
       {
         id: "legacy",
         text: "Legacy Formats",
-        href: "/legacy-format",
+        href: "./legacy-format",
       },
     ],
   },

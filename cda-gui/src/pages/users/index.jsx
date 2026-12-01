@@ -5,7 +5,7 @@ import { FaListUl, FaUserShield } from "react-icons/fa";
 const pages = [
   {
     title: "User Lists",
-    href: "/user-lists",
+    href: "./user-lists",
     icon: FaListUl,
     badge: "Recipients",
     description:
@@ -13,7 +13,7 @@ const pages = [
   },
   {
     title: "User Roles",
-    href: "/user-roles",
+    href: "./user-roles",
     icon: FaUserShield,
     badge: "Access",
     description:

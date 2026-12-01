@@ -219,7 +219,13 @@ public final class CwmsDataApi {
             config.http.generateEtags = true;
             config.http.compressionStrategy = CompressionStrategy.NONE;
             getOpenApiOptions(config, appContext);            
-            config.requestLogger.http((ctx, ms) -> logger.atFinest().log(ctx.toString()));
+            config.requestLogger.http((ctx, ms) -> logger.atInfo().log("%s - \"%s %s\" %s (%s ms)",
+                    ctx.ip(),
+                    ctx.method(),
+                    ctx.path(),
+                    ctx.status(),
+                    String.format("%.2f", ms)
+            ));
             config.router.contextPath = appContext;
             ValidationSetup.registerValidation(config.validation);
             config.registerPlugin(new RateLimitPlugin());
