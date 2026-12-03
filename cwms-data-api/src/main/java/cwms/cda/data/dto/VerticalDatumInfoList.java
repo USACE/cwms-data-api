@@ -39,7 +39,6 @@ import cwms.cda.formatters.json.JsonV2;
 import cwms.cda.formatters.xml.XMLv1;
 import cwms.cda.formatters.xml.XMLv2;
 import java.util.List;
-import java.util.Objects;
 
 @JsonRootName("vertical-data")
 @JacksonXmlRootElement(localName = "vertical-data")

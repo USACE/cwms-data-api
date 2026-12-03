@@ -38,7 +38,6 @@ import static cwms.cda.api.Controllers.UNIT;
 import static cwms.cda.api.Controllers.UNIT_SYSTEM;
 import static cwms.cda.api.Controllers.UPDATE;
 import static cwms.cda.api.Controllers.requiredParam;
-import static cwms.cda.api.Controllers.requiredPathParam;
 import static cwms.cda.api.LocationController.LOCATIONS_TAG;
 import static cwms.cda.data.dao.JooqDao.getDslContext;
 
@@ -70,8 +69,6 @@ import io.javalin.openapi.OpenApiSecurity;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
-import jakarta.servlet.http.HttpServletResponse;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
 
