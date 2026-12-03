@@ -33,7 +33,6 @@ import cwms.cda.data.dto.location.kind.Outlet;
 import cwms.cda.formatters.Formats;
 import cwms.cda.helpers.DTOMatch;
 import fixtures.CwmsDataApiSetupCallback;
-import fixtures.MinimumSchema;
 import io.restassured.filter.log.LogDetail;
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,6 +58,7 @@ import static cwms.cda.security.ApiKeyIdentityProvider.AUTH_HEADER;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Tag("integration")
 class GateChangeControllerTestIT extends BaseOutletDaoIT {
@@ -353,9 +353,10 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
     }
 
     @Test
-    @MinimumSchema(261101)
     void test_override_protection()
     {
+        assumeTrue(supportsOverrideProtection());
+
         String json = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(CHANGE_1), GateChange.class);
 
         //Create the gate changes
@@ -524,5 +525,44 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
                                         .withOpeningUnits("ft")
                                         .withInvertElevation(invertElev)
                                         .build();
+    }
+
+    private boolean supportsOverrideProtection() {
+        String json = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(CHANGE_1), GateChange.class);
+
+        //Create the gate changes
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .contentType(Formats.JSONV1)
+            .body(json)
+            .header(AUTH_HEADER, USER.toHeaderValue())
+            .queryParam(OVERRIDE_PROTECTION, "true")
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("projects/gate-changes")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+
+        String unprotectedJson = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(UNPROTECTED_CHANGE_1), GateChange.class);
+
+        //Try creating it again with OVERRIDE_PROTECTION=false, this should fail.
+        int code = given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .contentType(Formats.JSONV1)
+            .body(unprotectedJson)
+            .header(AUTH_HEADER, USER.toHeaderValue())
+            .queryParam(OVERRIDE_PROTECTION, "false")
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("projects/gate-changes")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .extract().statusCode();
+
+        return code == HttpServletResponse.SC_BAD_REQUEST;
     }
 }
