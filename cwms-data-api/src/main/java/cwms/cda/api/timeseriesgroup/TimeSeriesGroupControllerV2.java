@@ -65,10 +65,12 @@ import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.openapi.OpenApiSecurity;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
@@ -281,8 +283,11 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
                     patch.getDescription(),
                     patch.getSharedAliasId(),
                     patch.getSharedRefTsId()), newAndExistingAssignedTimeSeries);
-            List<CwmsId> missingTimeSeries = dao.create(groupWithAssignment, false, ignoreNulls, ignoreMissing,
+            List<CwmsId> missingTimeSeries = Collections.emptyList();
+            if (!groupsMatchOtherThanAssignedTS(existingGroup, patch)) {
+                missingTimeSeries = dao.create(groupWithAssignment, false, ignoreNulls, ignoreMissing,
                     replaceAssigned);
+            }
 
             //Handle rename
             String currentGroupId = oldGroupId;
@@ -299,7 +304,7 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             if (membership != null) {
                 List<CwmsId> unassign = membership.getUnassign();
                 if (unassign != null && !unassign.isEmpty()) {
-                    dao.unassignTsIds(categoryId, currentGroupId, office, unassign);
+                    dao.unassignTsIds(categoryId, currentGroupId, null, unassign);
                 }
             }
 
@@ -400,5 +405,34 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             throw new IllegalArgumentException("Office ID in path parameter does not match office ID in "
                     + "request body.");
         }
+    }
+
+    private boolean groupsMatchOtherThanAssignedTS(TimeSeriesGroup existing, TimeSeriesGroupPatch patch) {
+        if (existing == null && patch == null) {
+            return true;
+        }
+        if (existing == null || patch == null) {
+            return false;
+        }
+        if (existing.getId() != null ? !existing.getId().equals(patch.getId()) : patch.getId() != null) {
+            return false;
+        }
+        if (existing.getTimeSeriesCategory() != null ? !existing.getTimeSeriesCategory().equals(
+            patch.getTimeSeriesCategory()) : patch.getTimeSeriesCategory() != null) {
+            return false;
+        }
+        if (existing.getOfficeId() != null ? !existing.getOfficeId().equals(patch.getOfficeId()) :
+            patch.getOfficeId() != null) {
+            return false;
+        }
+        if (existing.getSharedAliasId() != null ? !existing.getSharedAliasId().equals(
+            patch.getSharedAliasId()) : patch.getSharedAliasId() != null) {
+            return false;
+        }
+        if (existing.getSharedRefTsId() != null ? !existing.getSharedRefTsId().equals(
+            patch.getSharedRefTsId()) : patch.getSharedRefTsId() == null)  {
+            return false;
+        }
+        return Objects.equals(existing.getAssignedTimeSeries(), patch.getMembership().getAssign());
     }
 }

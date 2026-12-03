@@ -377,18 +377,28 @@ public class TimeSeriesGroupDao extends JooqDao<TimeSeriesGroup> {
     }
 
 
+    /**
+     * Unassign time series from a time series group.
+     * @param categoryId The category id of the time series group.
+     * @param groupId The group id of the time series group.
+     * @param office The office id of the time series group.
+     *               If not provided, the office id of each time series will be used.
+     * @param tsIds The time series ids to unassign from the time series group.
+     * @throws IllegalArgumentException if no time series ids are provided.
+     */
     public void unassignTsIds(String categoryId, String groupId, String office, List<CwmsId> tsIds) {
         if (tsIds == null || tsIds.isEmpty()) {
             throw new IllegalArgumentException("At least one time series id must be provided to unassign.");
         }
 
         connection(dsl, conn -> {
-            DSLContext dslContext = getDslContext(conn, office);
-            dslContext.transaction((Configuration config) -> {
-                for (CwmsId tsId : tsIds) {
-                    CWMS_TS_PACKAGE.call_UNASSIGN_TS_GROUP(config, categoryId, groupId, tsId.getName(), "F", office);
-                }
-            });
+            for (CwmsId tsId : tsIds) {
+                String officeId = office == null ? tsId.getOfficeId() : office;
+                DSLContext dslContext = getDslContext(conn, officeId);
+                dslContext.transaction((Configuration config) -> {
+                    CWMS_TS_PACKAGE.call_UNASSIGN_TS_GROUP(config, categoryId, groupId, tsId.getName(), "F", officeId);
+                });
+            }
         });
     }
 
