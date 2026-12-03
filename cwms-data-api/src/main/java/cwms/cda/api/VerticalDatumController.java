@@ -38,6 +38,7 @@ import static cwms.cda.api.Controllers.UNIT;
 import static cwms.cda.api.Controllers.UNIT_SYSTEM;
 import static cwms.cda.api.Controllers.UPDATE;
 import static cwms.cda.api.Controllers.requiredParam;
+import static cwms.cda.api.Controllers.requiredPathParam;
 import static cwms.cda.api.LocationController.LOCATIONS_TAG;
 import static cwms.cda.data.dao.JooqDao.getDslContext;
 
@@ -230,7 +231,7 @@ public final class VerticalDatumController implements CrudHandler {
             String locationId = info.getLocation();
             String office = info.getOffice();
             if (locationId == null || locationId.isBlank()) {
-                locationId = requiredParam(ctx, LOCATION_ID);
+                locationId = requiredPathParam(ctx, LOCATION_ID);
             }
             if (office == null || office.isBlank()) {
                 office = requiredParam(ctx, OFFICE);
