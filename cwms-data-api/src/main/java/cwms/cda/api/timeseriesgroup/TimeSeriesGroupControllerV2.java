@@ -430,7 +430,7 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             return false;
         }
         if (existing.getSharedRefTsId() != null ? !existing.getSharedRefTsId().equals(
-            patch.getSharedRefTsId()) : patch.getSharedRefTsId() == null)  {
+            patch.getSharedRefTsId()) : patch.getSharedRefTsId() != null)  {
             return false;
         }
         return Objects.equals(existing.getAssignedTimeSeries(), patch.getMembership().getAssign());
