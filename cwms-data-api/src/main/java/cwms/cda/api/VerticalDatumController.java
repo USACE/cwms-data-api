@@ -146,18 +146,19 @@ public final class VerticalDatumController implements CrudHandler {
 
     @OpenApi(
             pathParams = {
-                    @OpenApiParam(name = LOCATION_ID, description = "Specifies the location-id.")
+                @OpenApiParam(name = LOCATION_ID, description = "Specifies the location-id.")
             },
             queryParams = {
-                    @OpenApiParam(name = OFFICE, required = true, description = "Specifies the owning office."),
-                    @OpenApiParam(name = UNIT, description = "Specifies the unit of measure for elevation/offsets (e.g., m or ft). Default is m.")
+                @OpenApiParam(name = OFFICE, required = true, description = "Specifies the owning office."),
+                @OpenApiParam(name = UNIT, description = "Specifies the unit of measure "
+                    + "for elevation/offsets (e.g., m or ft). Default is m.")
             },
             responses = {
-                    @OpenApiResponse(status = Controllers.STATUS_200,
-                            content = {@OpenApiContent(type = Formats.JSONV1, from = VerticalDatumInfo.class),
-                                       @OpenApiContent(type = Formats.JSON, from = VerticalDatumInfo.class),
-                                       @OpenApiContent(type = Formats.XMLV1, from = VerticalDatumInfo.class),
-                                       @OpenApiContent(type = Formats.XML, from = VerticalDatumInfo.class)})
+                @OpenApiResponse(status = Controllers.STATUS_200,
+                    content = {@OpenApiContent(type = Formats.JSONV1, from = VerticalDatumInfo.class),
+                               @OpenApiContent(type = Formats.JSON, from = VerticalDatumInfo.class),
+                               @OpenApiContent(type = Formats.XMLV1, from = VerticalDatumInfo.class),
+                               @OpenApiContent(type = Formats.XML, from = VerticalDatumInfo.class)})
             },
             description = "Returns Vertical Datum Info for the specified location.",
             path = VDI_PATH,
@@ -195,12 +196,15 @@ public final class VerticalDatumController implements CrudHandler {
     @OpenApi(
         requestBody = @OpenApiRequestBody(
             content = {
-                    @OpenApiContent(from = VerticalDatumInfo.class, type = Formats.JSONV1),
-                    @OpenApiContent(from = VerticalDatumInfo.class, type = Formats.XMLV1)
+                @OpenApiContent(from = VerticalDatumInfo.class, type = Formats.JSONV1),
+                @OpenApiContent(from = VerticalDatumInfo.class, type = Formats.XMLV1)
             },
             required = true),
+        pathParams = {
+            @OpenApiParam(name = LOCATION_ID, required = true,
+                description = "Specifies the location id for this vertical-datum-info.")
+        },
         queryParams = {
-            @OpenApiParam(name = LOCATION_ID, required = true, description = "Specifies the location id for this vertical-datum-info."),
             @OpenApiParam(name = OFFICE, required = true, description = "Specifies the owning office."),
             @OpenApiParam(name = OVERWRITE, type = Boolean.class, description = "If true, will overwrite any existing "
                 + "vertical-datum-info for the specified location. Default is false.")
@@ -221,7 +225,8 @@ public final class VerticalDatumController implements CrudHandler {
             boolean overwrite = ctx.queryParamAsClass(OVERWRITE, Boolean.class).getOrDefault(false);
             ContentType contentType = Formats.parseHeader(formatHeader, VerticalDatumInfo.class);
             VerticalDatumInfo info = Formats.parseContent(contentType, ctx.body(), VerticalDatumInfo.class);
-            //allow locationId and office to be specified in either the body or as query params, but require them to be present in one of those places
+            //allow locationId and office to be specified in either the body or as query params,
+            // but require them to be present in one of those places
             String locationId = info.getLocation();
             String office = info.getOffice();
             if (locationId == null || locationId.isBlank()) {
@@ -274,7 +279,8 @@ public final class VerticalDatumController implements CrudHandler {
             String formatHeader = ctx.contentType();
             ContentType contentType = Formats.parseHeader(formatHeader, VerticalDatumInfo.class);
             VerticalDatumInfo info = Formats.parseContent(contentType, ctx.body(), VerticalDatumInfo.class);
-            //allow locationId and office to be specified in either the body or as query params, but require them to be present in one of those places
+            //allow locationId and office to be specified in either the body or as query params,
+            // but require them to be present in one of those places
             String office = info.getOffice();
             if(office == null || office.isBlank()) {
                 office = requiredParam(ctx, OFFICE);
@@ -290,7 +296,8 @@ public final class VerticalDatumController implements CrudHandler {
 
     @OpenApi(
             pathParams = {
-                    @OpenApiParam(name = LOCATION_ID, required = true, description = "Specifies the location-id for the vertical-datum being deleted.")
+                    @OpenApiParam(name = LOCATION_ID, required = true,
+                        description = "Specifies the location-id for the vertical-datum being deleted.")
             },
             queryParams = {
                     @OpenApiParam(name = OFFICE, required = true, description = "Specifies the owning office.")
@@ -300,7 +307,8 @@ public final class VerticalDatumController implements CrudHandler {
             path = VDI_PATH,
             tags = {LOCATIONS_TAG},
             responses = {
-                    @OpenApiResponse(status = Controllers.STATUS_200, description = "Vertical Datum Info successfully deleted from CWMS."),
+                    @OpenApiResponse(status = Controllers.STATUS_200,
+                        description = "Vertical Datum Info successfully deleted from CWMS."),
                     @OpenApiResponse(status = Controllers.STATUS_404, description = "Vertical Datum Info not found.")
             }
     )
