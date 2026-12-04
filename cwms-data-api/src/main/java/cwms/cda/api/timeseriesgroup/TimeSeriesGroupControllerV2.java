@@ -284,7 +284,9 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
                     patch.getSharedAliasId(),
                     patch.getSharedRefTsId()), newAndExistingAssignedTimeSeries);
             List<CwmsId> missingTimeSeries = Collections.emptyList();
-            if (!groupsMatchOtherThanAssignedTS(existingGroup, patch)) {
+            // Check if the existing time series group matches the patch contents,
+            // in which case we don't need to call create and risk permission errors
+            if (!groupsMatch(existingGroup, patch)) {
                 missingTimeSeries = dao.create(groupWithAssignment, false, ignoreNulls, ignoreMissing,
                     replaceAssigned);
             }
@@ -407,7 +409,14 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
         }
     }
 
-    private boolean groupsMatchOtherThanAssignedTS(TimeSeriesGroup existing, TimeSeriesGroupPatch patch) {
+    /**
+     * Compares the existing time series group with the patch contents. Checks if the group's assigned time
+     * series match the time series to be assigned, as well as the group's metadata.
+     * @param existing The existing time series group to compare against.
+     * @param patch The patch containing the new time series group data.
+     * @return True if the existing time series group matches the patch contents, false otherwise.
+     */
+    private boolean groupsMatch(TimeSeriesGroup existing, TimeSeriesGroupPatch patch) {
         if (existing == null && patch == null) {
             return true;
         }
