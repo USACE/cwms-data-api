@@ -65,7 +65,6 @@ import io.restassured.filter.log.LogDetail;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -73,7 +72,6 @@ import java.util.List;
 import mil.army.usace.hec.test.database.CwmsDatabaseContainer;
 import org.apache.commons.io.IOUtils;
 import org.jooq.Configuration;
-import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.AfterEach;
@@ -1094,7 +1092,6 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .accept(format)
             .contentType(Formats.JSON)
             .header("Authorization", user.toHeaderValue())
-            .queryParam(OFFICE, officeId)
             .queryParam(REPLACE_ASSIGNED_TS, true)
             .body(newGroupJson2)
         .when()
@@ -1224,7 +1221,6 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .accept(format)
             .contentType(Formats.JSON)
             .header("Authorization", user1.toHeaderValue())
-            .queryParam(OFFICE, officeId)
             .queryParam(REPLACE_ASSIGNED_TS, true)
             .body(newGroupJson2)
         .when()
@@ -1345,7 +1341,6 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .accept(format)
             .contentType(Formats.JSON)
             .header("Authorization", user.toHeaderValue())
-            .queryParam(OFFICE, officeId)
             .queryParam(REPLACE_ASSIGNED_TS, true)
             .body(newGroupJson2)
         .when()
@@ -1375,5 +1370,38 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .statusCode(is(HttpServletResponse.SC_OK))
             .body("description", equalTo("USACE National Standard Naming Convention"))
             .body("assigned-time-series.size()", equalTo(2));
+
+        patch = new TimeSeriesGroupPatch.Builder()
+            .withId(groupId)
+            .withDescription(group.getDescription())
+            .withSharedAliasId(group.getSharedAliasId())
+            .withSharedRefTsId(group.getSharedRefTsId())
+            .withOfficeId(CWMS_OFFICE)
+            .withTimeSeriesCategory(category)
+            .withMembership(new TimeSeriesGroupMembership.Builder()
+                .withUnassign(Arrays.asList(
+                    CwmsId.buildCwmsId(officeId, assignedTimeSeries.getTimeseriesId()),
+                    CwmsId.buildCwmsId(officeId, assignedTimeSeries2.getTimeseriesId())))
+                .build())
+            .build();
+
+        newGroupJson2 = Formats.format(new ContentType(Formats.JSON), patch);
+
+        // Patch to unassign from group
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .header("Authorization", user.toHeaderValue())
+            .queryParam(REPLACE_ASSIGNED_TS, true)
+            .body(newGroupJson2)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .patch(String.format("/v2/timeseries/group/%s/%s", CWMS_OFFICE, newGroup.getId()))
+        .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK));
     }
 }
