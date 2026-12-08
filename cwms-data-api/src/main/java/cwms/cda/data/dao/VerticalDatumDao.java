@@ -21,14 +21,16 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+
 package cwms.cda.data.dao;
+
+import static org.jooq.impl.DSL.selectOne;
 
 import cwms.cda.api.errors.AlreadyExists;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dto.VerticalDatumInfo;
 import cwms.cda.formatters.xml.XMLv1;
 import org.jooq.DSLContext;
-import org.jooq.Record1;
 import usace.cwms.db.jooq.codegen.packages.CWMS_LOC_PACKAGE;
 import usace.cwms.db.jooq.codegen.tables.AV_VERT_DATUM_OFFSET;
 
@@ -37,10 +39,24 @@ import usace.cwms.db.jooq.codegen.tables.AV_VERT_DATUM_OFFSET;
  */
 public final class VerticalDatumDao extends JooqDao<VerticalDatumInfo> {
 
+    /**
+     * Creates a DAO for location vertical datum information.
+     *
+     * @param dsl the jOOQ context used to obtain database connections
+     */
     public VerticalDatumDao(DSLContext dsl) {
         super(dsl);
     }
 
+    /**
+     * Retrieves vertical datum information for a location in the requested unit.
+     *
+     * @param officeId the office that owns the location
+     * @param locationId the location identifier
+     * @param unit the requested unit for the elevation and offsets
+     * @return the location's vertical datum information, or {@code null} if CWMS returns an empty response
+     * @throws NotFoundException if the location has no stored vertical datum offsets
+     */
     public VerticalDatumInfo retrieveVerticalDatumInfo(String officeId, String locationId, String unit) {
         return connectionResult(dsl, conn -> {
             DSLContext ctx = getDslContext(conn, officeId);
@@ -51,6 +67,14 @@ public final class VerticalDatumDao extends JooqDao<VerticalDatumInfo> {
         });
     }
 
+    /**
+     * Stores vertical datum information for a location without stored offsets.
+     *
+     * @param officeId the office that owns the location
+     * @param locationId the location identifier
+     * @param vdi the vertical datum information to store
+     * @throws AlreadyExists if the location already has stored vertical datum offsets
+     */
     public void createVerticalDatumInfo(String officeId, String locationId, VerticalDatumInfo vdi) {
         connection(dsl, conn -> {
             DSLContext ctx = getDslContext(conn, officeId);
@@ -59,6 +83,14 @@ public final class VerticalDatumDao extends JooqDao<VerticalDatumInfo> {
         });
     }
 
+    /**
+     * Updates the stored vertical datum information for a location.
+     *
+     * @param officeId the office that owns the location
+     * @param locationId the location identifier
+     * @param vdi the updated vertical datum information
+     * @throws NotFoundException if the location has no stored vertical datum offsets
+     */
     public void updateVerticalDatumInfo(String officeId, String locationId, VerticalDatumInfo vdi) {
         connection(dsl, conn -> {
             DSLContext ctx = getDslContext(conn, officeId);
@@ -77,7 +109,13 @@ public final class VerticalDatumDao extends JooqDao<VerticalDatumInfo> {
         CWMS_LOC_PACKAGE.call_SET_VERTICAL_DATUM_INFO__3(ctx.configuration(), locationId, xml, formatBool(false), officeId);
     }
 
-
+    /**
+     * Removes a location's vertical datum offsets and local datum name.
+     *
+     * @param officeId the office that owns the location
+     * @param locationId the location identifier
+     * @throws NotFoundException if the location has no stored vertical datum offsets
+     */
     public void deleteVerticalDatumInfo(String officeId, String locationId) {
         connection(dsl, conn -> {
             DSLContext ctx = getDslContext(conn, officeId);
@@ -94,11 +132,12 @@ public final class VerticalDatumDao extends JooqDao<VerticalDatumInfo> {
     }
 
     private void verifyVerticalDatumInfoExists(DSLContext ctx, String officeId, String locationId) {
-        Record1<usace.cwms.db.jooq.codegen.tables.records.AV_VERT_DATUM_OFFSET> result = ctx.select(AV_VERT_DATUM_OFFSET.AV_VERT_DATUM_OFFSET).from(AV_VERT_DATUM_OFFSET.AV_VERT_DATUM_OFFSET)
-                .where(AV_VERT_DATUM_OFFSET.AV_VERT_DATUM_OFFSET.LOCATION_ID.eq(locationId))
-                .and(AV_VERT_DATUM_OFFSET.AV_VERT_DATUM_OFFSET.OFFICE_ID.eq(officeId))
-                .fetchOne();
-        if(result == null) {
+        AV_VERT_DATUM_OFFSET offsets = AV_VERT_DATUM_OFFSET.AV_VERT_DATUM_OFFSET;
+        boolean exists = ctx.fetchExists(selectOne()
+                .from(offsets)
+                .where(offsets.LOCATION_ID.eq(locationId))
+                .and(offsets.OFFICE_ID.eq(officeId)));
+        if (!exists) {
             throw new NotFoundException("No vertical datum info found for location " + locationId + " in office " + officeId);
         }
     }

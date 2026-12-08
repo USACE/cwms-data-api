@@ -23,9 +23,16 @@
  */
 package cwms.cda.api;
 
+import static cwms.cda.api.Controllers.BEGIN;
+import static cwms.cda.api.Controllers.END;
+import static cwms.cda.api.Controllers.NAME;
 import static cwms.cda.api.Controllers.OFFICE;
+import static cwms.cda.api.Controllers.UNIT;
+import static cwms.cda.api.Controllers.UNITS;
 import static cwms.cda.security.ApiKeyIdentityProvider.AUTH_HEADER;
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -41,6 +48,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -246,6 +254,87 @@ final class VerticalDatumControllerTestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_NOT_FOUND));
     }
+
+    @Test
+    void test_get_vertical_datum_with_multiple_offsets() throws Exception {
+        String location = "VDI_MULTI_TEST";
+        createLocation(location, true, OFFICE_ID);
+        VerticalDatumInfo vdi = new VerticalDatumInfo.Builder()
+            .withOffice(OFFICE_ID)
+            .withLocation(location)
+            .withUnit("ft")
+            .withNativeDatum("OTHER")
+            .withLocalDatumName("MSL1912")
+            .withElevation(100.0)
+            .withOffsets(new VerticalDatumInfo.Offset[] {
+                new VerticalDatumInfo.Offset(false, "NAVD-88", 0.5),
+                new VerticalDatumInfo.Offset(true, "NGVD-29", -0.25)
+            })
+            .build();
+        ContentType contentType = Formats.parseHeader(Formats.JSONV1, VerticalDatumInfo.class);
+        String auth = KeyUser.SPK_NORMAL.toHeaderValue();
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .header(AUTH_HEADER, auth)
+            .contentType(Formats.JSONV1)
+            .body(Formats.format(contentType, vdi))
+            .queryParam(OFFICE, OFFICE_ID)
+            .when()
+            .post("/location/{location}/vertical-datum", location)
+            .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .statusCode(HttpServletResponse.SC_CREATED);
+
+        String timeSeriesId = location + ".Elev.Inst.1Hour.0.Raw";
+        String timeSeries = readResourceFile("cwms/cda/api/spk/elev_ts_create.json")
+            .replace("Sacramento Dam.Elev.Inst.1Hour.0.Raw", timeSeriesId);
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .header(AUTH_HEADER, auth)
+            .contentType(Formats.JSONV2)
+            .body(timeSeries)
+            .queryParam(OFFICE, OFFICE_ID)
+            .when()
+            .post("/timeseries/")
+            .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .statusCode(HttpServletResponse.SC_OK);
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .header(AUTH_HEADER, auth)
+            .accept(Formats.JSONV2)
+            .queryParam(OFFICE, OFFICE_ID)
+            .queryParam(NAME, timeSeriesId)
+            .queryParam(UNITS, "ft")
+            .queryParam(BEGIN, "2008-05-01T15:00:00Z")
+            .queryParam(END, "2008-05-01T18:00:00Z")
+            .when()
+            .get("/timeseries/")
+            .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .statusCode(HttpServletResponse.SC_OK)
+            .body("vertical-datum-info.unit", is("ft"))
+            .body("vertical-datum-info.offsets", containsInAnyOrder(
+                hasEntry("to-datum", "NAVD-88"), hasEntry("to-datum", "NGVD-29")));
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .header(AUTH_HEADER, auth)
+            .accept(Formats.JSONV1)
+            .queryParam(OFFICE, OFFICE_ID)
+            .queryParam(UNIT, "ft")
+            .when()
+            .get("/location/{location}/vertical-datum", location)
+            .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .statusCode(HttpServletResponse.SC_OK)
+            .body("unit", is("ft"))
+            .body("offsets", containsInAnyOrder(
+                hasEntry("to-datum", "NAVD-88"), hasEntry("to-datum", "NGVD-29")));
+    }
+
 
     @MethodSource("provideFormats")
     @ParameterizedTest
