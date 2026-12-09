@@ -1843,11 +1843,12 @@ public class TimeSeriesDaoImpl extends JooqDao<TimeSeries> implements TimeSeries
 
     public void validateEntryDateSupport(boolean includeEntryDate) {
         if (includeEntryDate) {
-            org.jooq.Record entryDateSupport = dsl.select(asterisk()).from(table("ALL_TYPES"))
+            boolean supported = dsl.fetchExists(dsl.selectOne()
+                    .from(table("ALL_TYPES"))
                     .where(field("TYPE_NAME").eq("ZTSV_ENTRY_TYPE"))
-                    .and(field("OWNER").eq("CWMS_20")).fetchOne();
+                    .and(field("OWNER").eq("CWMS_20")));
 
-            if (entryDateSupport == null) {
+            if (!supported) {
                 throw new DataAccessException("Data entry date retrieval is not supported by this database");
             }
         }
