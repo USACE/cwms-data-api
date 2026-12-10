@@ -385,7 +385,6 @@ public class VersionedTimeseriesControllerTestIT extends DataApiTestIT {
             .queryParam(OFFICE, ts.getOfficeId())
             .queryParam(NAME, ts.getName())
             .queryParam(UNIT, ts.getUnits())
-            .queryParam(VERSION_DATE, ts.getVersionDate().toString())
             .queryParam(BEGIN, BEGIN_STR)
             .queryParam(END, END_STR)
         .when()
