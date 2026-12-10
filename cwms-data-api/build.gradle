@@ -26,6 +26,8 @@ dependencies {
     annotationProcessor(libs.com.google.auto.service)
     annotationProcessor(libs.javalin.openapi.annotation.processor)
     compileOnly(libs.com.google.auto.service.annotations)
+    testAnnotationProcessor(libs.com.google.auto.service)
+    testCompileOnly(libs.com.google.auto.service.annotations)
     implementation(libs.jaxb.api)
     implementation(libs.jaxb.core)
     implementation(libs.jaxb.impl)
