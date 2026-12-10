@@ -305,6 +305,107 @@ public class VersionedTimeseriesControllerTestIT extends DataApiTestIT {
 
     @ParameterizedTest
     @ValueSource(strings = {Formats.JSONV2, Formats.DEFAULT})
+    void test_create_non_versioned_save_versioned(String format) throws Exception {
+        // Post versioned time series
+        InputStream resource = this.getClass().getResourceAsStream(resourcePath + "unversioned_ts_create.json");
+        assertNotNull(resource);
+        String tsData = IOUtils.toString(resource, StandardCharsets.UTF_8);
+        assertNotNull(tsData);
+
+        TimeSeries ts;
+        ObjectMapper om = JsonV2.buildObjectMapper();
+        ts = om.readValue(tsData, TimeSeries.class);
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSONV2)
+            .body(tsData)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/timeseries/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK));
+        assignTsToDmzInclude(ts.getOfficeId(), ts.getName());
+
+        // Get unversioned time series
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSONV2)
+            .queryParam(OFFICE, ts.getOfficeId())
+            .queryParam(NAME, ts.getName())
+            .queryParam(UNIT, ts.getUnits())
+            .queryParam(BEGIN, BEGIN_STR)
+            .queryParam(END, END_STR)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/timeseries/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK))
+            .body("values.size()", equalTo(3))
+            .body("values[0][1]", equalTo(1.0F))
+            .body("values[1][1]", equalTo(1.0F))
+            .body("values[2][1]", equalTo(1.0F))
+            .body("date-version-type", equalTo(VersionType.UNVERSIONED.toString()));
+
+        // Update versioned time series
+        InputStream updatedResource = this.getClass().getResourceAsStream(resourcePath + "versioned_ts_update.json");
+        assertNotNull(updatedResource);
+        String tsUpdatedData = IOUtils.toString(updatedResource, StandardCharsets.UTF_8);
+        assertNotNull(tsUpdatedData);
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSONV2)
+            .body(tsUpdatedData)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/timeseries/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK));
+
+        // Get catalog of time series, see if both versioned and unversioned are returned
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSONV2)
+            .queryParam(OFFICE, ts.getOfficeId())
+            .queryParam(NAME, ts.getName())
+            .queryParam(UNIT, ts.getUnits())
+            .queryParam(VERSION_DATE, ts.getVersionDate().toString())
+            .queryParam(BEGIN, BEGIN_STR)
+            .queryParam(END, END_STR)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/timeseries/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK))
+            .body("values.size()", equalTo(3))
+            .body("values[0][1]", equalTo(2.0F))
+            .body("values[1][1]", equalTo(2.0F))
+            .body("values[2][1]", equalTo(2.0F))
+            .body("version-date", equalTo("2021-06-21T08:00:00Z"))
+            .body("date-version-type", equalTo(VersionType.SINGLE_VERSION.toString()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSONV2, Formats.DEFAULT})
     void test_create_get_update_get_delete_get_unversioned(String format) throws Exception {
         // Post versioned time series
         InputStream resource = this.getClass().getResourceAsStream(resourcePath + "num_ts_create_unversioned.json");
