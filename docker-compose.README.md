@@ -54,7 +54,7 @@ The API supports conditional stack traces in JSON error responses through
 Stack-trace exposure is controlled through the Togglz feature flag
 `INCLUDE_ERROR_STACK_TRACES`.
 
-For shared environments, enable that feature in the active `features.properties` and the API will
+For shared environments, enable that feature in the active `cwms-data-api/features.properties` and the API will
 include traces only for authenticated users with the `SHOW STACK TRACE` role.
 
 The local Docker Compose setup enables that feature by default by mounting
