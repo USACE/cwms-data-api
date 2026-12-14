@@ -1,6 +1,6 @@
 // base.js
 export function getBasePath() {
-  const configuredRoot = import.meta.env.VITE_CDA_API_ROOT || "/cwms-data";
+  const configuredRoot = import.meta.env.VITE_CDA_API_ROOT || "./cwms-data";
   console.log(configuredRoot);
   return new URL(configuredRoot, window.location.origin).pathname.replace(/\/$/, "");
 }

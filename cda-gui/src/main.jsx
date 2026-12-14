@@ -64,15 +64,16 @@ const router = createBrowserRouter(
             ? { index: true, element: <Component /> }
             : { path, element: <Component /> };
         }),
-        {
-          path: `./${getBasePath()}/swagger-docs}`,
-          loader: () => {
-            window.location.href = `./${getBasePath()}/swagger-docs}`;
-            return null;
-          },
-        },
         { path: "*", element: <NotFound /> },
       ],
+    },
+    {
+      path: `./${getBasePath()}/swagger-docs}`,
+      loader: () => {
+        console.log("Hello. Am I redirecting?... or even called?");
+        window.location.href = `./${getBasePath()}/swagger-docs}`;
+        return null;
+      },
     },
   ],
   { basename: basename },
