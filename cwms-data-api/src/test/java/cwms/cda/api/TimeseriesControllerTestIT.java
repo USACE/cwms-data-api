@@ -2926,7 +2926,7 @@ final class TimeseriesControllerTestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_BAD_REQUEST))
             .body("details.message", equalTo("Invalid time series description: ORA-20998: ERROR: "
-                + "INVALID Time Series Identifier Buckhorn.Temp-Water.Total.1Day.3Month.cda-test: No such duration"));
+                + "INVALID Time Series Identifier \"Buckhorn.Temp-Water.Total.1Day.3Month.cda-test\": No such duration"));
     }
 
     @Test
