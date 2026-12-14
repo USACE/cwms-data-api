@@ -26,15 +26,17 @@ import { UsaceBox, Button, Input, H3 } from "@usace/groundwork";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Configuration, OfficesApi, CatalogApi } from "cwmsjs";
+import { getBasePath } from "../utils/base";
 
+const cdaPath = getBasePath();
 const offices_api = new OfficesApi(
   new Configuration({
-    basePath: import.meta.env.VITE_CDA_API_ROOT,
+    basePath: cdaPath,
   }),
 );
 const catalog_api = new CatalogApi(
   new Configuration({
-    basePath: import.meta.env.VITE_CDA_API_ROOT,
+    basePath: cdaPath,
     headers: { accept: "application/json;version=2" },
   }),
 );

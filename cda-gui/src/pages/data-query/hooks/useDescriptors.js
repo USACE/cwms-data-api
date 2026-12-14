@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Configuration, CatalogApi } from "cwmsjs";
+import { getBasePath } from "../../../utils/base";
 
 const config = new Configuration({
-  basePath: import.meta.env.VITE_CDA_API_ROOT,
+  basePath: getBasePath(),
 });
 const cataApi = new CatalogApi(config);
 

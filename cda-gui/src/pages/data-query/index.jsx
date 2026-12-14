@@ -14,10 +14,11 @@ import TimeSeriesBuilder from "./components/TimeSeriesBuilder";
 import TimeSeriesManager from "./components/TimeSeriesManager";
 import SettingsMenu from "./components/SettingsMenu";
 import { buildCsvContent, buildTableRows, downloadBlob } from "./utils/tableData";
+import { getBasePath } from "../../utils/base";
 const CDA_DATE_FORMAT = "YYYY-MM-DDTHH:mm:ssZ";
 
 const v2_config = new Configuration({
-  basePath: import.meta.env.VITE_CDA_API_ROOT,
+  basePath: getBasePath(),
   headers: {
     accept: "application/json;version=2",
   },

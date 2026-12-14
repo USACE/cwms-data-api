@@ -20,6 +20,11 @@ export default [
         id: "swagger-schema",
         text: "Swagger Docs Schema",
         href: `./${getBasePath()}/swagger-docs`,
+        loader: () => {
+          console.log("Hello. Am I redirecting?... or even called?");
+          window.location.href = `./${getBasePath()}/swagger-docs}`;
+          return null;
+        },
       },
     ],
   },
