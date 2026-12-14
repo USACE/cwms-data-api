@@ -14,7 +14,7 @@ ENV NODE_PATH=$NVM_DIR/v$NODE_VERSION/lib/node_modules
 ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION/bin:$PATH
 RUN gradle prepareDockerBuild --info --no-daemon
 
-FROM alpine:3.23.5 AS tomcat_base
+FROM alpine:3.24.4 AS tomcat_base
 RUN apk --no-cache upgrade && \
     apk --no-cache add \
         openjdk11-jre \
@@ -24,11 +24,11 @@ RUN apk --no-cache upgrade && \
 
 RUN mkdir /download && \
     cd /download && \
-    wget https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.121/bin/apache-tomcat-9.0.121.tar.gz && \
-    echo "16494dd4745f808d3c506807b5275521fd71044d976f441d18eeeab0f5a38bc1b5344ca395292f6f26eb7612cd8c8e746d01ccdfb29893d394052d9f4b1f4c11 *apache-tomcat-9.0.121.tar.gz" > checksum.txt && \
+    wget https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125.tar.gz && \
+    echo "8ade0e83353f9b96ba3780c03c74f3f077b09602e3c3a2071f8e64214a55434a4374e6457443a9a84d8d8427fa184cd956383c7003aae0562839d7994e785f31 *apache-tomcat-9.0.125.tar.gz" > checksum.txt && \
     sha512sum -c checksum.txt && \
     tar xzf apache-tomcat-*tar.gz && \
-    mv apache-tomcat-9.0.121 /usr/local/tomcat/ && \
+    mv apache-tomcat-9.0.125 /usr/local/tomcat/ && \
     cd / && \
     rm -rf /usr/local/tomcat/webapps/* && \
     mkdir /usr/local/tomcat/webapps/ROOT && \
@@ -41,11 +41,11 @@ RUN mkdir /download && \
 # Additionally, when we are not also accounting for some legacy systems, we will likely shift to
 # Jetty, or Embedded Tomcat, to simplify the deployment process, making this subtitution unnecessary.
 RUN cd /download && \ 
-    wget https://repo1.maven.org/maven2/com/github/tomcat-slf4j-logback/tomcat9-slf4j-logback/9.0.120/tomcat9-slf4j-logback-9.0.120.jar && \
-    echo "a24f49d57012472701172d8ec4509faa781a57a51e63b329441bdef80861e4550577fe703a333a7c5a6d5159ff14e96a16be631acef5df2ce14ec3c8cd6dae75  tomcat9-slf4j-logback-9.0.120.jar" > checksum.logback.txt && \
+    wget https://repo1.maven.org/maven2/com/github/tomcat-slf4j-logback/tomcat9-slf4j-logback/9.0.124/tomcat9-slf4j-logback-9.0.124.jar && \
+    echo "11bb77d4604eef41cb499380617cd5f74d66ed04a84778a8948e8034390a283ecfc319489beae6fd3571356943c9ee25f7c2b47dbec7f19bde33e58cfab55f8c  tomcat9-slf4j-logback-9.0.124.jar" > checksum.logback.txt && \
     sha512sum -c checksum.logback.txt
 RUN cd /download && \
-    cp tomcat9-slf4j-logback-9.0.120.jar /usr/local/tomcat/bin/tomcat-juli.jar && \
+    cp tomcat9-slf4j-logback-9.0.124.jar /usr/local/tomcat/bin/tomcat-juli.jar && \
     rm /usr/local/tomcat/conf/logging.properties && \
     rm -rf /download
 CMD ["/usr/local/tomcat/bin/catalina.sh","run"]
