@@ -114,7 +114,7 @@ services:
       - "traefik.http.routers.data-api-sub.rule=PathPrefix(`/cda`)"
       - "traefik.http.middlewares.prefix-header.headers.customrequestheaders.X-Prefix=cda"
       - "traefik.http.middlewares.strip-cda.stripprefix.prefixes=/cda"
-      - "traefik.http.routers.data-api-sub.middlewares=strip-cda"
+      - "traefik.http.routers.data-api-sub.middlewares=strip-cda,prefix-header"
       - "traefik.http.routers.data-api-sub.entryPoints=web"
       - "traefik.http.services.data-api-svc.loadbalancer.server.port=7000"
 
@@ -163,13 +163,16 @@ services:
       - "8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./compose_files/traefik:/settings:ro
     healthcheck:
       test: traefik healthcheck --ping
     command:
-      - "--entrypoints.web.address=:80"
+      - "--global.aliasHeadersStrategy=delete" # to reduce log noise
+      - "--entrypoints.web.address=:80"      
       - "--api.insecure=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.filename=/settings/tls-settings.yaml"
       - "--ping"
       - "--log.level=WARN"
     labels:
