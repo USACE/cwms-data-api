@@ -37,12 +37,14 @@ import io.restassured.filter.log.LogDetail;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.concurrent.atomic.AtomicBoolean;
 import mil.army.usace.hec.test.database.CwmsDatabaseContainer;
 import org.apache.commons.io.IOUtils;
 import org.jooq.DSLContext;
@@ -528,41 +530,18 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
     }
 
     private boolean supportsOverrideProtection() {
-        String json = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(CHANGE_1), GateChange.class);
-
-        //Create the gate changes
-        given()
-            .log().ifValidationFails(LogDetail.ALL, true)
-            .contentType(Formats.JSONV1)
-            .body(json)
-            .header(AUTH_HEADER, USER.toHeaderValue())
-            .queryParam(OVERRIDE_PROTECTION, "true")
-        .when()
-            .redirects().follow(true)
-            .redirects().max(3)
-            .post("projects/gate-changes")
-        .then()
-            .log().ifValidationFails(LogDetail.ALL, true)
-        .assertThat()
-            .statusCode(is(HttpServletResponse.SC_CREATED));
-
-        String unprotectedJson = Formats.format(Formats.parseHeader(Formats.JSONV1, GateChange.class), List.of(UNPROTECTED_CHANGE_1), GateChange.class);
-
-        //Try creating it again with OVERRIDE_PROTECTION=false, this should fail.
-        int code = given()
-            .log().ifValidationFails(LogDetail.ALL, true)
-            .contentType(Formats.JSONV1)
-            .body(unprotectedJson)
-            .header(AUTH_HEADER, USER.toHeaderValue())
-            .queryParam(OVERRIDE_PROTECTION, "false")
-        .when()
-            .redirects().follow(true)
-            .redirects().max(3)
-            .post("projects/gate-changes")
-        .then()
-            .log().ifValidationFails(LogDetail.ALL, true)
-            .extract().statusCode();
-
-        return code == HttpServletResponse.SC_BAD_REQUEST;
+        AtomicBoolean support = new AtomicBoolean(false);
+        CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
+        try {
+            databaseLink.connection(c -> {
+                DSLContext context = getDslContext(c, OFFICE_ID);
+                OutletDao outletDao = new OutletDao(context);
+                boolean supports = outletDao.supportsOverrideProtection();
+                support.set(supports);
+            }, CwmsDataApiSetupCallback.getWebUser());
+        } catch (SQLException e) {
+            LOGGER.atFiner().withCause(e).log("Error checking override protection support");
+        }
+        return support.get();
     }
 }
