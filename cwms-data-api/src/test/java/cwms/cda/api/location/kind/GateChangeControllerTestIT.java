@@ -245,7 +245,7 @@ class GateChangeControllerTestIT extends BaseOutletDaoIT {
                          .then()
                              .log()
                              .ifValidationFails(LogDetail.ALL, true)
-                             .assertThat()
+                         .assertThat()
                              .statusCode(is(HttpServletResponse.SC_OK))
                              .extract()
                              .body()
