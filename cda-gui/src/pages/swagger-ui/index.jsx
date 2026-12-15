@@ -9,6 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuthConfiguration } from "../../components/auth-configuration-context";
 import { getBasePath } from "../../utils/base";
+import { useHref } from "react-router";
 import {
   getKeycloakConfig,
   isLoopbackHost,
@@ -98,7 +99,7 @@ export default function SwaggerUI() {
     async function initSwagger() {
       let spec;
       try {
-        const response = await fetch(`./${getBasePath()}/swagger-docs`, {
+        const response = await fetch(`${getBasePath()}/swagger-docs`, {
           headers: {
             Accept: "application/json",
           },
@@ -405,4 +406,15 @@ export default function SwaggerUI() {
       <div id="swagger-ui" ref={swaggerContainerRef}></div>
     </>
   );
+}
+
+/**
+ * This was the easiest way to get a relative redirect to the actual swagger docs to work
+ * with how the @usace/groundwork SiteWrapper system worked.
+ * @returns Nothing
+ */
+export function SwaggerDocRedirect() {
+  const path = useHref("../cwms-data/swagger-docs");
+  window.location.href = path;
+  return null;
 }

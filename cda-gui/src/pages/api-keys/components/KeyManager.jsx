@@ -24,7 +24,7 @@ import KeyFeedback from "./KeyFeedback";
 import KeyAccessWarning from "./KeyAccessWarning";
 import { getBasePath } from "../../../utils/base";
 
-const cdaUrl = `./${getBasePath()}`;
+const cdaUrl = `${getBasePath()}`;
 
 export default function KeyManager({ token }) {
   const [params] = useSearchParams();

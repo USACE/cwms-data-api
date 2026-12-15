@@ -44,8 +44,9 @@ import {
   matchCwmsUserRolePreset,
   resolveCwmsUserRolePreset,
 } from "./role-presets";
+import { getBasePath } from "../../utils/base";
 
-const cdaUrl = import.meta.env.VITE_CDA_API_ROOT;
+const cdaUrl = getBasePath();
 const cliRoleDocsUrl =
   "https://cwms-cli.readthedocs.io/en/latest/cli/users.html#add-a-role-to-a-user";
 const usersPerPage = 10;

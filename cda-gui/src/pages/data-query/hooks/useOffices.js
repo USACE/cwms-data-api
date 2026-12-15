@@ -6,7 +6,6 @@ const config = new Configuration({
   basePath: getBasePath(),
 });
 const officesApi = new OfficesApi(config);
-
 export default function useOffices({ cacheDuration, props }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["offices"],
