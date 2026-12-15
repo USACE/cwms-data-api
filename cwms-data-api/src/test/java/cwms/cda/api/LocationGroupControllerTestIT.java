@@ -209,7 +209,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         String locationId = "LocationGroupTest";
         createLocation(locationId, true, officeId);
         LocationCategory cat = new LocationCategory(officeId, "TestCategory2", "IntegrationTesting");
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId1", 1, locationId);
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
             "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
         ContentType contentType = Formats.parseHeader(Formats.JSON, LocationCategory.class);
@@ -269,7 +269,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId1"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Delete Group
         given()
@@ -333,7 +333,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         String nonExistentLocationId = "NonExistentLocation";
         String nonExistentLocationId2 = "NonExistentLocation2";
         LocationCategory cat = new LocationCategory(officeId, "TestCategory5", "IntegrationTesting");
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId2", 1, locationId);
         AssignedLocation assignLoc2 = new AssignedLocation(nonExistentLocationId, officeId, "NotALoc", 1, locationId);
         AssignedLocation assignLoc3 = new AssignedLocation(nonExistentLocationId2, officeId, "NotALoc2", 1, locationId);
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
@@ -423,8 +423,8 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         createLocation(locationId, true, officeId);
         createLocation(locationId, true, officeId2);
         LocationCategory cat = new LocationCategory(CWMS_OFFICE, "Default", "Default");
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
-        AssignedLocation assignLoc2 = new AssignedLocation(locationId, officeId2, "AliasId1", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId3", 1, locationId);
+        AssignedLocation assignLoc2 = new AssignedLocation(locationId, officeId2, "AliasId4", 1, locationId);
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
                 "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
         LocationGroup group2 = new LocationGroup(new LocationGroup(cat, officeId2, LocationGroupControllerTestIT.class.getSimpleName() + "2", "IntegrationTesting",
@@ -485,7 +485,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId3"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Read
         given()
@@ -508,7 +508,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group2.getId()))
             .body("description", equalTo(group2.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId1"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId4"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Delete Group
         given()
@@ -593,8 +593,8 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         createLocation(locationId, true, officeId2);
         LocationCategory cat = new LocationCategory(officeId, "TestCategory2", "IntegrationTesting");
         LocationCategory cat2 = new LocationCategory(officeId2, "TestCategory2", "IntegrationTesting");
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
-        AssignedLocation assignLoc2 = new AssignedLocation(locationId, officeId, "AliasId2", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId5", 1, locationId);
+        AssignedLocation assignLoc2 = new AssignedLocation(locationId, officeId, "AliasId6", 1, locationId);
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
                 "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
         LocationGroup group2 = new LocationGroup(new LocationGroup(cat2, officeId2, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
@@ -691,7 +691,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId5"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Read
         given()
@@ -714,7 +714,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group2.getId()))
             .body("description", equalTo(group2.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId2"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId6"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Delete Group
         given()
@@ -966,7 +966,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         createLocation(locationId, true, districtOffice);
         LocationCategory cat = new LocationCategory(CWMS_OFFICE, "Default", "Default");
         LocationCategory cat2 = new LocationCategory(districtOffice, "TestCategory2", "IntegrationTesting");
-        AssignedLocation assignLoc = new AssignedLocation(locationId, districtOffice, "AliasId", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, districtOffice, "AliasId7", 1, locationId);
         LocationGroup group = new LocationGroup(new LocationGroup(cat, districtOffice, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
                 "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
         LocationGroup group2 = new LocationGroup(new LocationGroup(cat2, districtOffice, LocationGroupControllerTestIT.class.getSimpleName(), "IntegrationTesting",
@@ -1046,7 +1046,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId7"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Read
         given()
@@ -1069,7 +1069,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group2.getId()))
             .body("description", equalTo(group2.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId7"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Delete Group
         given()
@@ -1148,7 +1148,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
         String officeId = user.getOperatingOffice();
         String locationId = "LocationGroupTest";
         createLocation(locationId, true, officeId);
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId8", 1, locationId);
         LocationCategory cat = new LocationCategory(officeId, "test_rename_group", "IntegrationTesting");
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, "test_rename_group", "IntegrationTesting",
             "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
@@ -1229,7 +1229,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(newGroup.getId()))
             .body("description", equalTo(newGroup.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId8"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId));
         //Delete Category
         given()
@@ -1251,13 +1251,111 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
 
     @ParameterizedTest
     @ValueSource(strings = {Formats.JSON, Formats.DEFAULT})
+    void test_update_group_metadata(String format) throws Exception {
+        // validate that we can update the group aliasID, description, and loc ref
+        String officeId = user.getOperatingOffice();
+        String locationId = "LocGroupMetaTest";
+        createLocation(locationId, true, officeId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId9", 1, locationId);
+        LocationCategory cat = new LocationCategory(officeId, "test_metadata_group", "IntegrationTesting");
+        LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, "test_rename_group", null,
+            null, null, null), Collections.singletonList(assignLoc));
+        groupsToCleanup.add(group);
+        categoriesToCleanup.add(cat);
+        ContentType contentType = Formats.parseHeader(Formats.JSON, LocationCategory.class);
+        String categoryXml = Formats.format(contentType, cat);
+        String groupXml = Formats.format(contentType, group);
+        //Create Category
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(categoryXml)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/category/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+        //Create Group
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(groupXml)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/group")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+        String sharedLocAliasId = "sharedLocAliasId";
+        LocationGroup newGroup = new LocationGroup(cat, officeId, "test_metadata_group_new", "IntegrationTesting",
+            sharedLocAliasId, locationId, 123);
+        groupsToCleanup.add(newGroup);
+        String newGroupXml = Formats.format(contentType, newGroup);
+        //Rename Group, including metadata
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(newGroupXml)
+            .header("Authorization", user.toHeaderValue())
+            .header(CATEGORY_ID, group.getLocationCategory().getId())
+            .queryParam(OFFICE, group.getOfficeId())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .patch("/location/group/"+ group.getId())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK));
+        //Read
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .queryParam(OFFICE, officeId)
+            .queryParam(CATEGORY_ID, group.getLocationCategory().getId())
+            .queryParam(CATEGORY_OFFICE_ID, officeId)
+            .queryParam(GROUP_OFFICE_ID, officeId)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/location/group/" + newGroup.getId())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK))
+            .body("office-id", equalTo(newGroup.getOfficeId()))
+            .body("id", equalTo(newGroup.getId()))
+            .body("description", equalTo(newGroup.getDescription()))
+            .body("location-category.office-id", equalTo(officeId))
+            .body("location-category.id", equalTo(group.getLocationCategory().getId()))
+            .body("location-category.description", equalTo(group.getLocationCategory().getDescription()))
+            .body("shared-loc-alias-id", equalTo(sharedLocAliasId))
+            .body("shared-ref-location-id", equalTo(locationId))
+            .body("assigned-locations[0].location-id", equalTo(locationId))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId9"))
+            .body("assigned-locations[0].ref-location-id", equalTo(locationId));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSON, Formats.DEFAULT})
     void test_add_assigned_locs(String format) throws Exception {
         String officeId = user.getOperatingOffice();
         String locationId = "LocationGroupTest";
         createLocation(locationId, true, officeId);
         String locationId2 = "LocationGroupTest2";
         createLocation(locationId2, true, officeId);
-        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId", 1, locationId);
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId10", 1, locationId);
         LocationCategory cat = new LocationCategory(officeId, "test_add_assigned_locs", "IntegrationTesting");
         LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, "test_add_assigned_locs", "IntegrationTesting",
             "sharedLocAliasId", locationId, 123), Collections.singletonList(assignLoc));
@@ -1298,7 +1396,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .log().ifValidationFails(LogDetail.ALL,true)
             .statusCode(is(HttpServletResponse.SC_CREATED));
         assignedLocations.clear();
-        assignedLocations.add(new AssignedLocation(locationId2, officeId, "AliasId2", 2, locationId2));
+        assignedLocations.add(new AssignedLocation(locationId2, officeId, "AliasId11", 2, locationId2));
         LocationGroup newGroup = new LocationGroup(group, assignedLocations);
         groupsToCleanup.add(newGroup);
         String newGroupJson = Formats.format(contentType, newGroup);
@@ -1341,7 +1439,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
             .body("assigned-locations[0].location-id", equalTo(locationId2))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId2"))
+            .body("assigned-locations[0].alias-id", equalTo("AliasId11"))
             .body("assigned-locations[0].ref-location-id", equalTo(locationId2));
         //Delete Category
         given()
@@ -1359,6 +1457,222 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .assertThat()
             .log().ifValidationFails(LogDetail.ALL,true)
             .statusCode(is(HttpServletResponse.SC_NO_CONTENT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSON, Formats.DEFAULT})
+    void test_partial_patch(String format) throws Exception {
+        // Verify that a PATCH body containing only a subset of fields updates just those fields
+        // and leaves everything else on the existing group untouched (JSON merge patch semantics).
+        String officeId = user.getOperatingOffice();
+        String locationId = "LocGrpPartialPatch1";
+        String locationId2 = "LocGrpPartialPatch2";
+        createLocation(locationId, true, officeId);
+        createLocation(locationId2, true, officeId);
+        String sharedLocAliasId = "sharedLocAliasId";
+        String originalDescription = "IntegrationTesting";
+        String patchedDescription = "Partially Patched Description";
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId12", 1, locationId);
+        LocationCategory cat = new LocationCategory(officeId, "test_partial_patch", "PartialPatchCategoryDesc");
+        LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, "test_partial_patch", originalDescription,
+            sharedLocAliasId, locationId, 123), Collections.singletonList(assignLoc));
+        groupsToCleanup.add(group);
+        categoriesToCleanup.add(cat);
+        ContentType contentType = Formats.parseHeader(Formats.JSON, LocationCategory.class);
+        String categoryJson = Formats.format(contentType, cat);
+        String groupJson = Formats.format(contentType, group);
+        //Create Category
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(categoryJson)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/category/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+        //Create Group
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(groupJson)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/group")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+
+        // Partial body: only the identifying/required fields, a new description, and one additional
+        // assigned location. shared-loc-alias-id, shared-ref-location-id, loc-group-attribute, the
+        // category description, and the existing assigned location are intentionally omitted.
+        String partialPatchJson = "{"
+            + "\"office-id\":\"" + officeId + "\","
+            + "\"id\":\"" + group.getId() + "\","
+            + "\"location-category\":{"
+            +     "\"office-id\":\"" + officeId + "\","
+            +     "\"id\":\"" + cat.getId() + "\""
+            + "},"
+            + "\"description\":\"" + patchedDescription + "\","
+            + "\"assigned-locations\":[{"
+            +     "\"location-id\":\"" + locationId2 + "\","
+            +     "\"office-id\":\"" + officeId + "\","
+            +     "\"alias-id\":\"AliasId13\","
+            +     "\"attribute\":2,"
+            +     "\"ref-location-id\":\"" + locationId2 + "\""
+            + "}]"
+            + "}";
+
+        //Partial Patch
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(partialPatchJson)
+            .header("Authorization", user.toHeaderValue())
+            .queryParam(CATEGORY_ID, cat.getId())
+            .queryParam(OFFICE, officeId)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .patch("/location/group/" + group.getId())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK));
+
+        //Read, verify only the patched fields changed
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .queryParam(OFFICE, officeId)
+            .queryParam(CATEGORY_ID, cat.getId())
+            .queryParam(CATEGORY_OFFICE_ID, officeId)
+            .queryParam(GROUP_OFFICE_ID, officeId)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/location/group/" + group.getId())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK))
+            // patched field
+            .body("description", equalTo(patchedDescription))
+            // untouched fields retained from the original group
+            .body("office-id", equalTo(officeId))
+            .body("id", equalTo(group.getId()))
+            .body("shared-loc-alias-id", equalTo(sharedLocAliasId))
+            .body("shared-ref-location-id", equalTo(locationId))
+            .body("location-category.office-id", equalTo(officeId))
+            .body("location-category.id", equalTo(cat.getId()))
+            .body("location-category.description", equalTo(cat.getDescription()))
+            // assigned locations merged by identity: original kept, new one added
+            .body("assigned-locations.size()", is(2))
+            .body("assigned-locations.location-id", hasItems(locationId, locationId2))
+            .body("'assigned-locations'.find { it.'location-id' == '" + locationId + "' }.'alias-id'",
+                equalTo("AliasId12"))
+            .body("'assigned-locations'.find { it.'location-id' == '" + locationId2 + "' }.'alias-id'",
+                equalTo("AliasId13"))
+            .body("'assigned-locations'.find { it.'location-id' == '" + locationId2 + "' }.'ref-location-id'",
+                equalTo(locationId2));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSON, Formats.DEFAULT})
+    void test_partial_failed_patch(String format) throws Exception {
+        // Verify that a PATCH body containing only a subset of fields updates just those fields
+        // and leaves everything else on the existing group untouched (JSON merge patch semantics).
+        String officeId = user.getOperatingOffice();
+        String locationId = "LocGrpPartialPatch3";
+        String locationId2 = "LocGrpPartialPatch4";
+        createLocation(locationId, true, officeId);
+        createLocation(locationId2, true, officeId);
+        String sharedLocAliasId = "sharedLocAliasId";
+        String originalDescription = "IntegrationTesting";
+        String patchedDescription = "Partially Patched Description";
+        AssignedLocation assignLoc = new AssignedLocation(locationId, officeId, "AliasId14", 1, locationId);
+        LocationCategory cat = new LocationCategory(officeId, "test_partial_patch1", "PartialPatchCategoryDesc");
+        LocationGroup group = new LocationGroup(new LocationGroup(cat, officeId, "test_partial_patch2", originalDescription,
+            sharedLocAliasId, locationId, 123), Collections.singletonList(assignLoc));
+        groupsToCleanup.add(group);
+        categoriesToCleanup.add(cat);
+        ContentType contentType = Formats.parseHeader(Formats.JSON, LocationCategory.class);
+        String categoryJson = Formats.format(contentType, cat);
+        String groupJson = Formats.format(contentType, group);
+        //Create Category
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(categoryJson)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/category/")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+        //Create Group
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(groupJson)
+            .header("Authorization", user.toHeaderValue())
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .post("/location/group")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_CREATED));
+
+        // Partial body: only the identifying/required fields, a new description, and one additional
+        // assigned location. shared-loc-alias-id, shared-ref-location-id, loc-group-attribute, the
+        // category description, and the existing assigned location are intentionally omitted.
+        String partialPatchJson = "{"
+            + "\"office-id\":\"" + officeId + "\","
+            + "\"id\":\"" + group.getId() + "\","
+            + "\"description\":\"" + patchedDescription + "\","
+            + "\"assigned-locations\":[{"
+            +     "\"location-id\":\"" + locationId2 + "\","
+            +     "\"office-id\":\"" + officeId + "\","
+            +     "\"alias-id\":\"AliasId15\","
+            +     "\"attribute\":2,"
+            +     "\"ref-location-id\":\"" + locationId2 + "\""
+            + "}]"
+            + "}";
+
+        //Partial Patch
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(format)
+            .contentType(Formats.JSON)
+            .body(partialPatchJson)
+            .header("Authorization", user.toHeaderValue())
+            .queryParam(OFFICE, officeId)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .patch("/location/group/" + group.getId())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_BAD_REQUEST));
     }
 
     @ParameterizedTest
