@@ -8,6 +8,6 @@ export default defineConfig({
     command: "npm run dev:onboarding",
     url: "http://127.0.0.1:18742",
     //reuseExistingServer: true,
-    env: { VITE_CDA_API_ROOT: "/cwms-data" },
+    env: { VITE_CDA_API_ROOT: "" },
   },
 });

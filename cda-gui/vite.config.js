@@ -11,10 +11,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, cwd(), "");
-  const cdaApiRoot = new URL(
-    env.VITE_CDA_API_ROOT || env.CDA_API_ROOT || "http://localhost:8081",
-    "http://localhost:8081",
-  ).origin;
+  const cdaApiRoot =
+    env.VITE_CDA_API_ROOT || env.CDA_API_ROOT || "http://localhost:8081";
   return {
     base: "./",
     plugins: [react()],
@@ -44,6 +42,19 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
+        "^/.*cwms-data/(?!$|swagger-ui(?:/|$)|data-query(?:/|$)|regexp(?:/|$)|filter-expressions(?:/|$)|timestamps(?:/|$)|users(?:/|$)|user-lists(?:/|$)|user-roles(?:/|$)|api-keys(?:/|$)|legacy-format(?:/|$)|location-search(?:/|$)|assets/|src/|node_modules/|@).*":
+          {
+            target: cdaApiRoot,
+            changeOrigin: true,
+            secure: false,
+            prependPath: true,
+
+            configure: (proxy) => {
+              proxy.on("proxyReq", (proxyReq, req) => {
+                console.log(`Proxy Req ${proxyReq.path}, request ${req.url}`);
+              });
+            },
+          },
         "^/(auth|CWMSLogin|cwms-data/(?!$|swagger-ui(?:/|$)|data-query(?:/|$)|regexp(?:/|$)|filter-expressions(?:/|$)|timestamps(?:/|$)|users(?:/|$)|user-lists(?:/|$)|user-roles(?:/|$)|api-keys(?:/|$)|legacy-format(?:/|$)|location-search(?:/|$)|assets/|src/|node_modules/|@).*)":
           {
             target: cdaApiRoot,

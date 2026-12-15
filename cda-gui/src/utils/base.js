@@ -1,7 +1,10 @@
 // base.js
+// Change the target in vite.config.js (e.g. with the VITE_CDA_API_ROOT var)
+// to target other CDA instances. the application itself will *always*
+// assume it's on the same host/path/etc.
+// redirects such as these need to be handled at a higher level.
 export function getBasePath() {
-  const configuredRoot = import.meta.env.VITE_CDA_API_ROOT || "./cwms-data";
-  console.log(configuredRoot);
+  const configuredRoot = "./cwms-data";
   return new URL(configuredRoot, window.location.origin).pathname.replace(/\/$/, "");
 }
 

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // Pages
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
-import SwaggerUI from "./pages/swagger-ui/index";
+import SwaggerUI, { SwaggerDocRedirect } from "./pages/swagger-ui/index";
 import Regexp from "./pages/regexp/index";
 import DataQuery from "./pages/data-query";
 import Layout from "./components/Layout";
@@ -31,12 +31,12 @@ import ApiKeyHelp from "./pages/api-keys/help.jsx";
 import { routePaths } from "./route-paths";
 import AppAuthProvider from "./components/AppAuthProvider.jsx";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary.jsx";
-import { getBasePath } from "./utils/base.js";
 
 const queryClient = new QueryClient();
 const routeComponents = {
   home: Home,
   "swagger-ui": SwaggerUI,
+  "swagger-schema": SwaggerDocRedirect,
   "data-query": DataQuery,
   regexp: Regexp,
   "filter-expressions": FilterExpressions,
@@ -64,16 +64,9 @@ const router = createBrowserRouter(
             ? { index: true, element: <Component /> }
             : { path, element: <Component /> };
         }),
+        { path: "./swagger-docs", element: <SwaggerDocRedirect /> },
         { path: "*", element: <NotFound /> },
       ],
-    },
-    {
-      path: `./${getBasePath()}/swagger-docs}`,
-      loader: () => {
-        console.log("Hello. Am I redirecting?... or even called?");
-        window.location.href = `./${getBasePath()}/swagger-docs}`;
-        return null;
-      },
     },
   ],
   { basename: basename },
