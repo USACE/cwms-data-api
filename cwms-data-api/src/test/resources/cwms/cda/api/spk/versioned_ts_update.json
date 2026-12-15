@@ -1,0 +1,24 @@
+{
+  "office-id": "SPK",
+  "name": "TsVersionedTestLoc.Elev.Inst.1Hour.0.raw",
+  "units": "m",
+  "version-date": "2021-06-21T08:00:00-0000[UTC]",
+  "values": [
+    [
+      1209654000000,
+      2,
+      0
+    ],
+    [
+      1209657600000,
+      2,
+      0
+    ],
+    [
+      1209661200000,
+      2,
+      0
+    ]
+  ]
+}
+
