@@ -1248,12 +1248,18 @@ public class LocationLevelsDaoImpl extends JooqDao<LocationLevel> implements Loc
             attributeUnits = attribute.getUnits();
         }
         ZoneId locationZoneId = getLocationZoneId(levelRef.getLocationRef());
-        ZTSV_ARRAY specifiedTimes = buildTsvArray(start, end, interval, locationZoneId);
         CWMS_ENV_PACKAGE.call_SET_SESSION_OFFICE_ID(dsl.configuration(), officeId);
+        ZTSV_ARRAY locLvlValues;
+        if (interval.isIrregular()) {
+//            locLvlValues = call_RETRIEVE_LOC_LVL_VALUES4();
+            locLvlValues = new ZTSV_ARRAY();
+        } else {
+            ZTSV_ARRAY specifiedTimes = buildTsvArray(start, end, interval, locationZoneId);
 
-        ZTSV_ARRAY locLvlValues = call_RETRIEVE_LOC_LVL_VALUES3(dsl.configuration(),
+            locLvlValues = call_RETRIEVE_LOC_LVL_VALUES3(dsl.configuration(),
                 specifiedTimes, locationLevelId, units, attributeId, attributeValue,
                 attributeUnits, "UTC", officeId);
+        }
 
         if (locLvlValues.isEmpty()) {
             throw new NotFoundException(String.format(
