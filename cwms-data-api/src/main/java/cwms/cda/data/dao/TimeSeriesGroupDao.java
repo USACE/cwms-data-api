@@ -377,18 +377,28 @@ public class TimeSeriesGroupDao extends JooqDao<TimeSeriesGroup> {
     }
 
 
+    /**
+     * Unassign time series from a time series group.
+     * @param categoryId The category id of the time series group.
+     * @param groupId The group id of the time series group.
+     * @param office The office id of the time series group.
+     *               If not provided, the office id of each time series will be used.
+     * @param tsIds The time series ids to unassign from the time series group.
+     * @throws IllegalArgumentException if no time series ids are provided.
+     */
     public void unassignTsIds(String categoryId, String groupId, String office, List<CwmsId> tsIds) {
         if (tsIds == null || tsIds.isEmpty()) {
             throw new IllegalArgumentException("At least one time series id must be provided to unassign.");
         }
 
         connection(dsl, conn -> {
-            DSLContext dslContext = getDslContext(conn, office);
-            dslContext.transaction((Configuration config) -> {
-                for (CwmsId tsId : tsIds) {
-                    CWMS_TS_PACKAGE.call_UNASSIGN_TS_GROUP(config, categoryId, groupId, tsId.getName(), "F", office);
-                }
-            });
+            for (CwmsId tsId : tsIds) {
+                String officeId = office == null ? tsId.getOfficeId() : office;
+                DSLContext dslContext = getDslContext(conn, officeId);
+                dslContext.transaction((Configuration config) -> {
+                    CWMS_TS_PACKAGE.call_UNASSIGN_TS_GROUP(config, categoryId, groupId, tsId.getName(), "F", officeId);
+                });
+            }
         });
     }
 
@@ -488,9 +498,14 @@ public class TimeSeriesGroupDao extends JooqDao<TimeSeriesGroup> {
     public List<CwmsId> create(TimeSeriesGroup group, boolean failIfExists, boolean ignoreNulls,
             boolean ignoreMissing, boolean replaceAssigned) {
         return connectionResult(dsl, c -> {
-            Configuration configuration = getDslContext(c, group.getOfficeId()).configuration();
+            String officeId = group.getOfficeId();
+            if (!group.getAssignedTimeSeries().isEmpty()) {
+                officeId = group.getAssignedTimeSeries().get(0).getOfficeId();
+            }
+            Configuration configuration = getDslContext(c, officeId).configuration();
             String categoryId = group.getTimeSeriesCategory().getId();
-            DSLContext dslContext = getDslContext(c, group.getOfficeId());
+            DSLContext dslContext = getDslContext(c, officeId);
+            String assignmentOffice = officeId;
             return dslContext.transactionResult((Configuration trx) -> {
                 CWMS_TS_PACKAGE.call_STORE_TS_GROUP(configuration, categoryId,
                     group.getId(), group.getDescription(), formatBool(failIfExists),
@@ -498,9 +513,9 @@ public class TimeSeriesGroupDao extends JooqDao<TimeSeriesGroup> {
                     group.getSharedRefTsId(), group.getOfficeId());
                 if (replaceAssigned) {
                     unassignForOffice(configuration, categoryId, group.getId(),
-                        group.getOfficeId(), group.getOfficeId());
+                        group.getOfficeId(), assignmentOffice);
                 }
-                return assignTs(configuration, group, group.getOfficeId(), ignoreNulls, ignoreMissing);
+                return assignTs(configuration, group, assignmentOffice, ignoreNulls, ignoreMissing);
             });
         });
     }

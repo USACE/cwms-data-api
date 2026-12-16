@@ -440,15 +440,10 @@ public class LocationLevelsDaoImpl extends JooqDao<LocationLevel> implements Loc
     }
 
     private boolean supportsNewView() {
-        boolean support = false;
-        Record newViewSupport = dsl.select(asterisk()).from(table("ALL_VIEWS"))
-            .where(field("VIEW_NAME").eq("AV_LOCATION_LEVEL_REF"))
-            .and(field("OWNER").eq("CWMS_20")).fetchOne();
-
-        if (newViewSupport != null) {
-            support = true;
-        }
-        return support;
+        return dsl.fetchExists(dsl.selectOne()
+                .from(table("ALL_VIEWS"))
+                .where(field("VIEW_NAME").eq("AV_LOCATION_LEVEL_REF"))
+                .and(field("OWNER").eq("CWMS_20")));
     }
 
     private void addToAliasMaps(Map<LevelLookup, Set<LocationAlias>> aliasMap, Record row) {
