@@ -44,7 +44,6 @@ import static cwms.cda.api.Controllers.UPDATE;
 
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
-
 import cwms.cda.CwmsDataApi;
 import cwms.cda.api.enums.CollectionPatchStrategy;
 import cwms.cda.api.errors.NotFoundException;
@@ -58,19 +57,20 @@ import cwms.cda.formatters.ContentType;
 import cwms.cda.formatters.Formats;
 import cwms.cda.openapi.OpenApiSchemeProcessor;
 import io.javalin.http.Context;
-import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.HttpMethod;
+import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.openapi.OpenApiSecurity;
-
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
@@ -93,8 +93,8 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
     @OpenApi(
             pathParams = {
                 @OpenApiParam(name = OFFICE, required = true, description = "Specifies the owning "
-                        + "office of the timeseries group(s) to be included in the response. This is NOT the office of the "
-                        + "category."),
+                        + "office of the timeseries group(s) to be included in the response. "
+                        + "This is NOT the office of the category."),
             },
             queryParams = {
                 @OpenApiParam(name = OFFICE, description = "Specifies the owning office of the "
@@ -104,11 +104,13 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
                         + "owning office of the group(s) themselves."),
                 @OpenApiParam(name = INCLUDE_ASSIGNED, type = Boolean.class, description = "Include"
                         + " the assigned timeseries in the returned timeseries groups. (default: true)"),
-                @OpenApiParam(name = TIMESERIES_CATEGORY_LIKE, description = "Posix <a href=\"regexp.html\">regular expression</a> "
+                @OpenApiParam(name = TIMESERIES_CATEGORY_LIKE,
+                    description = "Posix <a href=\"regexp.html\">regular expression</a> "
                         + "matching against the timeseries category id"),
                 @OpenApiParam(name = CATEGORY_OFFICE_ID, description = "Specifies the owning office of the "
                     + "timeseries group category"),
-                @OpenApiParam(name = TIMESERIES_GROUP_LIKE, description = "Posix <a href=\"regexp.html\">regular expression</a> "
+                @OpenApiParam(name = TIMESERIES_GROUP_LIKE,
+                    description = "Posix <a href=\"regexp.html\">regular expression</a> "
                         + "matching against the timeseries group id")
             },
             responses = {
@@ -193,7 +195,7 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
         },
         methods = HttpMethod.POST,
         tags = {TAG},
-        path = "/v2/timeseries/group/{" + OFFICE +"}"
+        path = "/v2/timeseries/group/{" + OFFICE + "}"
     )
     @Override
     public void create(@NotNull Context ctx) {
@@ -213,17 +215,18 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             required = true),
         pathParams = {
             @OpenApiParam(name = OFFICE, required = true, description = "Specifies the "
-                + "office of the timeseries group, category, and time series being patched. Must "
-                + "match the office id in the request body."),
+                + "office of the time series being patched. Must "
+                + "match the time series office id in the request body."),
             @OpenApiParam(name = GROUP_ID, required = true, description = "Specifies "
                 + "the original timeseries group to rename.")
             },
         queryParams = {
             @OpenApiParam(name = IGNORE_MISSING, type = Boolean.class, description = "If true, do not fail when "
                 + "a time series to assign does not exist. Default is false"),
-            @OpenApiParam(name = IGNORE_NULLS, type = Boolean.class, description = "Ignore null values in the request body. "
-                + IGNORE_NULLS + " is not used to unassign time series. Unassignment must be explicitly specified in the request body. "
-                + "Default: true"),
+            @OpenApiParam(name = IGNORE_NULLS, type = Boolean.class,
+                description = "Ignore null values in the request body. "
+                + IGNORE_NULLS + " is not used to unassign time series. "
+                + "Unassignment must be explicitly specified in the request body. Default: true"),
             @OpenApiParam(name = COLLECTION_PATCH_STRATEGY, type = CollectionPatchStrategy.class,
                 description = "Controls how the assign list in the request body is applied. OVERWRITE: all "
                     + "time series currently assigned to the group for this office are unassigned and only the "
@@ -251,14 +254,18 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
 
             TimeSeriesGroupDao dao = new TimeSeriesGroupDao(dsl);
             String categoryId = patch.getTimeSeriesCategory().getId();
-            TimeSeriesGroup existingGroup = dao.getTimeSeriesGroup(office, null, null, categoryId, oldGroupId);
-            if(existingGroup == null) {
+            String categoryOffice = patch.getTimeSeriesCategory().getOfficeId();
+            String groupOffice = patch.getOfficeId();
+            TimeSeriesGroup existingGroup = dao.getTimeSeriesGroup(office, groupOffice,
+                categoryOffice, categoryId, oldGroupId);
+            if (existingGroup == null) {
                 throw new NotFoundException("Time series group " + oldGroupId + " does not exist in category "
                         + categoryId + " for group office " + office);
             }
 
             boolean ignoreMissing = ctx.queryParamAsClass(IGNORE_MISSING, Boolean.class).getOrDefault(false);
-            String mergeStrategyVal = ctx.queryParamAsClass(COLLECTION_PATCH_STRATEGY, String.class).getOrDefault(CollectionPatchStrategy.MERGE.name());
+            String mergeStrategyVal = ctx.queryParamAsClass(COLLECTION_PATCH_STRATEGY, String.class)
+                .getOrDefault(CollectionPatchStrategy.MERGE.name());
             CollectionPatchStrategy mergeStrategy = CollectionPatchStrategy.strategyFor(mergeStrategyVal);
 
             // OVERWRITE: the DAO unassigns the office's existing assignments and stores only the
@@ -276,12 +283,17 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
                     patch.getDescription(),
                     patch.getSharedAliasId(),
                     patch.getSharedRefTsId()), newAndExistingAssignedTimeSeries);
-            List<CwmsId> missingTimeSeries = dao.create(groupWithAssignment, false, ignoreNulls, ignoreMissing,
+            List<CwmsId> missingTimeSeries = Collections.emptyList();
+            // Check if the existing time series group matches the patch contents,
+            // in which case we don't need to call create and risk permission errors
+            if (!groupsMatch(existingGroup, patch)) {
+                missingTimeSeries = dao.create(groupWithAssignment, false, ignoreNulls, ignoreMissing,
                     replaceAssigned);
+            }
 
             //Handle rename
             String currentGroupId = oldGroupId;
-            if (!office.equalsIgnoreCase(CWMS_OFFICE) && patch.getId() != null
+            if (!groupOffice.equalsIgnoreCase(CWMS_OFFICE) && patch.getId() != null
                     && !oldGroupId.equals(patch.getId())) {
                 TimeSeriesGroup renameTarget = new TimeSeriesGroup(existingGroup.getTimeSeriesCategory(),
                         existingGroup.getOfficeId(), patch.getId(), existingGroup.getDescription(),
@@ -294,7 +306,7 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             if (membership != null) {
                 List<CwmsId> unassign = membership.getUnassign();
                 if (unassign != null && !unassign.isEmpty()) {
-                    dao.unassignTsIds(categoryId, currentGroupId, office, unassign);
+                    dao.unassignTsIds(categoryId, currentGroupId, null, unassign);
                 }
             }
 
@@ -312,7 +324,8 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
         return new ArrayList<>(byKey.values());
     }
 
-    private static List<AssignedTimeSeries> mergeAssigned(TimeSeriesGroup existingGroup, TimeSeriesGroupMembership membership) {
+    private static List<AssignedTimeSeries> mergeAssigned(TimeSeriesGroup existingGroup,
+            TimeSeriesGroupMembership membership) {
         Map<String, AssignedTimeSeries> byKey = new LinkedHashMap<>();
         for (AssignedTimeSeries ts : existingGroup.getAssignedTimeSeries()) {
             byKey.put(key(ts.getOfficeId(), ts.getTimeseriesId()), ts);
@@ -394,5 +407,41 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
             throw new IllegalArgumentException("Office ID in path parameter does not match office ID in "
                     + "request body.");
         }
+    }
+
+    /**
+     * Compares the existing time series group with the patch contents. Checks if the group's assigned time
+     * series match the time series to be assigned, as well as the group's metadata.
+     * @param existing The existing time series group to compare against.
+     * @param patch The patch containing the new time series group data.
+     * @return True if the existing time series group matches the patch contents, false otherwise.
+     */
+    private boolean groupsMatch(TimeSeriesGroup existing, TimeSeriesGroupPatch patch) {
+        if (existing == null && patch == null) {
+            return true;
+        }
+        if (existing == null || patch == null) {
+            return false;
+        }
+        if (existing.getId() != null ? !existing.getId().equals(patch.getId()) : patch.getId() != null) {
+            return false;
+        }
+        if (existing.getTimeSeriesCategory() != null ? !existing.getTimeSeriesCategory().equals(
+            patch.getTimeSeriesCategory()) : patch.getTimeSeriesCategory() != null) {
+            return false;
+        }
+        if (existing.getOfficeId() != null ? !existing.getOfficeId().equals(patch.getOfficeId()) :
+            patch.getOfficeId() != null) {
+            return false;
+        }
+        if (existing.getSharedAliasId() != null ? !existing.getSharedAliasId().equals(
+            patch.getSharedAliasId()) : patch.getSharedAliasId() != null) {
+            return false;
+        }
+        if (existing.getSharedRefTsId() != null ? !existing.getSharedRefTsId().equals(
+            patch.getSharedRefTsId()) : patch.getSharedRefTsId() != null)  {
+            return false;
+        }
+        return Objects.equals(existing.getAssignedTimeSeries(), patch.getMembership().getAssign());
     }
 }
