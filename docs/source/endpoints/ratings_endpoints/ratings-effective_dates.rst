@@ -3,13 +3,13 @@ Ratings — GET /ratings/effective-dates
 
 What it does
 ------------
-Returns the effective dates and times for a given rating specification ID and office ID. Time window \
-can be set to filter the effective dates retrieved.
+Returns the effective dates and times for masks of a rating specification ID and office
+ID combination. A time window can be set to filter the effective dates retrieved.
 
 
 When to use
 -----------
-- Retrieving available effective dates for a specific rating specification ID
+- Retrieving available effective dates for a mask of a rating specification ID
 
 
 .. csv-table:: GET /ratings/effective-dates - Endpoint Parameters
@@ -18,7 +18,7 @@ When to use
 
     begin, ":ref:`def-start`", "", ":ref:`when_start`"
     end, ":ref:`def-end`", "", ":ref:`when_end`"
-    office-mask, ":ref:`def-office`","", ":ref:`when_office`"
+    office-mask, ":ref:`def-office-mask`","", ":ref:`when_office_mask`"
     rating-id-mask, ":ref:`def-rating-id-mask`", "", ":ref:`when_rating_id_mask`"
     timezone, ":ref:`def-timezone`", "", "To retrieve data points in a timezone that works best with \
     your use case, such as your local timezone."

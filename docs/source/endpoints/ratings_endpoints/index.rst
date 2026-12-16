@@ -13,15 +13,18 @@ Ratings Endpoints
 
 Browse Ratings GET Endpoints:
 
+.. Content for What is a Rating? will be added once the
+
 .. toctree::
     :maxdepth: 1
 
+    What is a Rating?
     Common Parameter Definitions <./shared_definitions.rst>
     Common Reasons for Parameter Usage <./shared_when_to_use.rst>
     /ratings <ratings>
     /ratings/effective-dates <ratings-effective_dates>
     /ratings/metadata <ratings-metadata>
-    /ratings/{rating-id}/ <ratings-ratingID>
+    /ratings/{rating-id} <ratings-ratingID>
     /ratings/{rating-id}/latest <ratings-ratingID-latest>
     /ratings/spec <ratings-spec>
     /ratings/spec/{rating-id} <ratings-spec-ratingID>

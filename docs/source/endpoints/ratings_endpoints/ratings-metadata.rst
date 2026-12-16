@@ -3,12 +3,14 @@ Ratings — GET /ratings/metadata
 
 What it does
 ------------
-Returns the information that describes the rating and provides the context needed to identify, manage, and correctly \
-apply a rating.
+Returns a paginated list of rating metadata grouped by rating specification. Use the optional
+``rating-id-mask`` to match one or more rating specification IDs. Each entry contains the
+specification and its associated set of rating metadata records.
 
 When to use
 -----------
-- Needing information about the rating without retrieving all of the rating's computational data
+- Needing information about the rating without retrieving all of a rating's metadata records
+  via the ``rating-id-mask``
 
 
 .. csv-table:: GET /ratings/metadata - Endpoint Parameters
