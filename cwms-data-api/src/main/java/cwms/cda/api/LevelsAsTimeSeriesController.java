@@ -81,7 +81,7 @@ public class LevelsAsTimeSeriesController extends BaseHandler {
                             + "office of the Location Level to be returned"),
                     @OpenApiParam(name = INTERVAL, description = "Interval time step for"
                             + " the returned time series. Pseudo-regular interval definitions"
-                            + " will be treated like local regular. Irregular interval will generate daily time steps."
+                            + " will be treated like local regular. Irregular interval will return raw data."
                             + " Default: 0"),
                     @OpenApiParam(name = BEGIN, description = "Specifies the "
                             + "start of the time window for data to be included in the response. "

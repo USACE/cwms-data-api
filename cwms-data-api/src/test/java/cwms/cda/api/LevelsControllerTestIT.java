@@ -556,6 +556,114 @@ public class LevelsControllerTestIT extends DataApiTestIT {
     }
 
     @Test
+    void test_irregular_level_as_timeseries() throws Exception {
+        String location = "irr_level_as_timeseries";
+        createLocation(location, true, OFFICE);
+        String levelId = String.format("%s.Flow.Inst.0.Regulating", location);
+        ZonedDateTime time = ZonedDateTime.of(2023, 6, 1, 0, 0, 0, 0, ZoneId.of("America/Los_Angeles"));
+        int recordCount = 10;
+        int dateCount = recordCount * recordCount;
+        NavigableMap<Instant, LocationLevel> levels = new TreeMap<>();
+        for (int i = 0; i < recordCount; i++) {
+            LocationLevel level = new ConstantLocationLevel.Builder(levelId, time.plusDays(i * i).toInstant())
+                .withOfficeId(OFFICE)
+                .withLevelUnitsId("cfs")
+                .withConstantValue((double) i)
+                .build();
+            levelList.add(level);
+            levels.put(level.getLevelDate(), level);
+            CwmsDataApiSetupCallback.getDatabaseLink().connection(c -> {
+                DSLContext dsl = dslContext(c, OFFICE);
+                LocationLevelsDaoImpl dao = new LocationLevelsDaoImpl(dsl);
+                dao.storeLocationLevel(level);
+            });
+        }
+
+        //Read level timeseries
+        TimeSeries timeSeries =
+            given()
+                .log().ifValidationFails(LogDetail.ALL,true)
+                .accept(Formats.JSONV2)
+                .contentType(Formats.JSONV2)
+                .queryParam(Controllers.OFFICE, OFFICE)
+                .queryParam(BEGIN, time.toInstant().toString())
+                .queryParam(END, time.plusDays(dateCount).toInstant().toString())
+                .queryParam(INTERVAL, "Irr")
+                .queryParam(UNIT, "cfs")
+            .when()
+                .redirects().follow(true)
+                .redirects().max(3)
+                .get("/levels/" + levelId + "/timeseries/")
+            .then()
+                .log().ifValidationFails(LogDetail.ALL,true)
+            .assertThat()
+                .statusCode(is(HttpServletResponse.SC_OK))
+                .extract()
+                .response()
+                .as(TimeSeries.class);
+
+        assertEquals(levelId, timeSeries.getName());
+        assertEquals(OFFICE, timeSeries.getOfficeId());
+        assertEquals(time.toInstant(), timeSeries.getBegin().toInstant());
+        assertEquals(time.plusDays(dateCount).toInstant(), timeSeries.getEnd().toInstant());
+        assertEquals(recordCount, timeSeries.getTotal());
+        assertEquals("cfs", timeSeries.getUnits());
+
+        List<TimeSeries.Record> values = timeSeries.getValues();
+        for (int i = 0; i < values.size(); i++) {
+            TimeSeries.Record tsrec = values.get(i);
+            assertEquals(time.plusDays(i * i).toInstant(), tsrec.getDateTime().toInstant(), "Time check failed at iteration: " + i);
+            assertEquals(0, tsrec.getQualityCode(), "Quality check failed at iteration: " + i);
+            Double constantValue = ((ConstantLocationLevel) levels.floorEntry(tsrec.getDateTime().toInstant())
+                .getValue())
+                .getConstantValue();
+            assertEquals(constantValue, tsrec.getValue(), 0.0001, "Value check failed at iteration: " + i);
+        }
+
+        //test retrieval in different units than stored
+        timeSeries =
+            given()
+                .log().ifValidationFails(LogDetail.ALL,true)
+                .accept(Formats.JSONV2)
+                .contentType(Formats.JSONV2)
+                .queryParam(Controllers.OFFICE, OFFICE)
+                .queryParam(BEGIN, time.toInstant().toString())
+                .queryParam(END, time.plusDays(recordCount).toInstant().toString())
+                .queryParam(INTERVAL, "Irr")
+                .queryParam(UNIT, "cms")
+            .when()
+                .redirects().follow(true)
+                .redirects().max(3)
+                .get("/levels/" + levelId + "/timeseries/")
+            .then()
+                .log().ifValidationFails(LogDetail.ALL,true)
+            .assertThat()
+                .statusCode(is(HttpServletResponse.SC_OK))
+                .extract()
+                .response()
+                .as(TimeSeries.class);
+
+        assertEquals(levelId, timeSeries.getName());
+        assertEquals(OFFICE, timeSeries.getOfficeId());
+        assertEquals(time.toInstant(), timeSeries.getBegin().toInstant());
+        assertEquals(time.plusDays(dateCount).toInstant(), timeSeries.getEnd().toInstant());
+        assertEquals(recordCount, timeSeries.getTotal());
+        assertEquals("cms", timeSeries.getUnits());
+
+        values = timeSeries.getValues();
+        for (int i = 0; i < values.size(); i++) {
+            TimeSeries.Record tsrec = values.get(i);
+            assertEquals(time.plusDays(i * i).toInstant(), tsrec.getDateTime().toInstant(), "Time check failed at iteration: " + i);
+            assertEquals(0, tsrec.getQualityCode(), "Quality check failed at iteration: " + i);
+            Double constantValue = ((ConstantLocationLevel) levels.floorEntry(tsrec.getDateTime().toInstant())
+                .getValue())
+                .getConstantValue();
+            constantValue = UnitUtil.convertUnits(constantValue, "cfs", "cms"); // convert cfs to cms
+            assertEquals(constantValue, tsrec.getValue(), 0.0001, "Value check failed at iteration: " + i);
+        }
+    }
+
+    @Test
     void test_ts_backed_level_new_lrts_interval() throws Exception {
         TestAccounts.KeyUser user = TestAccounts.KeyUser.SPK_NORMAL;
         createLocation("level_as_ts_lrts", true, OFFICE);
