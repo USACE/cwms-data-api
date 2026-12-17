@@ -2,6 +2,8 @@ package cwms.cda.ui;
 
 import java.io.IOException;
 import java.util.Set;
+import java.util.regex.Pattern;
+
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -18,7 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 @WebFilter(urlPatterns = {"/index.html"}, dispatcherTypes = {DispatcherType.ERROR})
 public final class SpaErrorStatusFilter implements Filter {
-
+    
     // Keep these paths synchronized with cda-gui/src/route-paths.js.
     private static final Set<String> SPA_ROUTES = Set.of(
         "/api-keys",
@@ -33,6 +35,8 @@ public final class SpaErrorStatusFilter implements Filter {
         "/user-lists",
         "/user-roles"
     );
+
+    private static final Pattern USER_ROLL_PATTERN = Pattern.compile("/user-roles/[A-Za-z0-9-]+");
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -62,7 +66,7 @@ public final class SpaErrorStatusFilter implements Filter {
         if (path.length() > 1 && path.endsWith("/")) {
             path = path.substring(0, path.length() - 1);
         }
-        return SPA_ROUTES.contains(path) || path.matches("/user-roles/[A-Za-z0-9-]+");
+        return SPA_ROUTES.contains(path) || USER_ROLL_PATTERN.matcher(path).matches();
     }
 
     private String removeContextPath(String requestUri, String contextPath) {

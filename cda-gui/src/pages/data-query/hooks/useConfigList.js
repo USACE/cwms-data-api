@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { BlobApi, Configuration } from "cwmsjs";
+import { getBasePath } from "../../../utils/base";
 
-const CDA_URL = import.meta.env.VITE_CDA_API_ROOT;
 const config = new Configuration({
-  basePath: CDA_URL,
+  basePath: getBasePath(),
 });
 const blobApi = new BlobApi(config);
 

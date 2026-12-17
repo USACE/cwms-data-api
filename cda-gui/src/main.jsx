@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // Pages
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
-import SwaggerUI from "./pages/swagger-ui/index";
+import SwaggerUI, { SwaggerDocRedirect } from "./pages/swagger-ui/index";
 import Regexp from "./pages/regexp/index";
 import DataQuery from "./pages/data-query";
 import Layout from "./components/Layout";
@@ -36,6 +36,7 @@ const queryClient = new QueryClient();
 const routeComponents = {
   home: Home,
   "swagger-ui": SwaggerUI,
+  "swagger-schema": SwaggerDocRedirect,
   "data-query": DataQuery,
   regexp: Regexp,
   "filter-expressions": FilterExpressions,
@@ -48,7 +49,8 @@ const routeComponents = {
   "api-keys": ApiKeys,
   "api-key-help": ApiKeyHelp,
 };
-
+const baseEl = document.querySelector("base");
+const basename = baseEl ? new URL(baseEl.href).pathname : "/";
 const router = createBrowserRouter(
   [
     {
@@ -62,11 +64,12 @@ const router = createBrowserRouter(
             ? { index: true, element: <Component /> }
             : { path, element: <Component /> };
         }),
+        { path: "./swagger-docs", element: <SwaggerDocRedirect /> },
         { path: "*", element: <NotFound /> },
       ],
     },
   ],
-  { basename: "/" },
+  { basename: basename },
 );
 
 ReactDOM.createRoot(document.getElementById("root")).render(
