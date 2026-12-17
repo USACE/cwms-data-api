@@ -6,6 +6,9 @@ What it does
 Returns the effective dates and times for masks of a rating specification ID and office
 ID combination. A time window can be set to filter the effective dates retrieved.
 
+The timezone is used to interpret the ``begin`` and ``end`` parameters when they have
+no explicit time zone or UTC offset. This defaults to UTC. Effective timestamps in the
+response are always in UTC.
 
 When to use
 -----------
