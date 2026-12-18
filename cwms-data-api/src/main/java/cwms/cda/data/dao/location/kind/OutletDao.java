@@ -49,6 +49,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jooq.Configuration;
 import org.jooq.DSLContext;
+import org.jooq.Record1;
 import org.jooq.exception.IntegrityConstraintViolationException;
 import org.jooq.impl.DSL;
 import usace.cwms.db.jooq.codegen.packages.CWMS_OUTLET_PACKAGE;
@@ -78,8 +79,7 @@ public class OutletDao extends JooqDao<Outlet> {
             List<LocationGroup> groups = locGroupDao.getLocationGroups(config, null, officeId,
                 null, Outlet.RATING_LOC_GROUP_CATEGORY, projectId);
             var outlets = CWMS_OUTLET_PACKAGE.call_RETRIEVE_OUTLETS(config, locRef);
-            if(outlets == null)
-            {
+            if (outlets == null) {
                 return List.of();
             }
             return outlets.stream()
@@ -317,6 +317,24 @@ public class OutletDao extends JooqDao<Outlet> {
                                                          endTimestamp, "UTC", startInclusive, endInclusive,
                                                          formatBool(overrideProtection));
         });
+    }
+
+    /**
+     * Checks whether override protection is supported by the database.
+     * Checks for presence of new update procedure that follows the override protection support patch.
+     * @return true if override protection is supported, false otherwise
+     */
+    public boolean supportsOverrideProtection() {
+        int count = 0;
+        Optional<Record1<Integer>> val = dsl.selectCount()
+            .from("ALL_PROCEDURES")
+            .where("OBJECT_NAME = 'CWMS_LOC'")
+                .and("PROCEDURE_NAME = 'UPDATE_LOC_GROUP'")
+            .fetchOptional();
+        if (val.isPresent()) {
+            count = val.get().value1();
+        }
+        return count > 0;
     }
 
     private static GATE_SETTING_OBJ_T map(GateSetting setting) {
