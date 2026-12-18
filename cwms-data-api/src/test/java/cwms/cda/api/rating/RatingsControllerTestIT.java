@@ -24,6 +24,17 @@
 
 package cwms.cda.api.rating;
 
+import static cwms.cda.api.Controllers.*;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import cwms.cda.api.DataApiTestIT;
 import cwms.cda.data.dao.JooqDao;
 import cwms.cda.data.dao.VerticalDatum;
@@ -32,26 +43,22 @@ import fixtures.TestAccounts;
 import hec.data.cwmsRating.io.RatingSetContainer;
 import hec.data.cwmsRating.io.RatingSpecContainer;
 import io.restassured.filter.log.LogDetail;
+import io.restassured.path.xml.XmlPath;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.stream.Stream;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingContainerXmlFactory;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingSetContainerXmlFactory;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingSpecXmlFactory;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
-
-import jakarta.servlet.http.HttpServletResponse;
-
-import java.io.IOException;
-import java.util.Arrays;
-
-import static cwms.cda.api.Controllers.*;
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @Tag("integration")
 class RatingsControllerTestIT extends DataApiTestIT
@@ -790,5 +797,180 @@ class RatingsControllerTestIT extends DataApiTestIT
                                 EXISTING_LOC + ".Stage;Flow.TransSrc.High")));
     }
 
+
+    @ParameterizedTest(name = "{0} PATCH as {1}")
+    @MethodSource("ratingPatchFormats")
+    void test_rating_patch_round_trip(RatingPatchFixture fixture, String writeFormat) throws Exception {
+        assertPatchRoundTrip(fixture, writeFormat, false);
+    }
+
+    @Test
+    void test_collection_xml_patch_round_trip() throws Exception {
+        assertPatchRoundTrip(RatingPatchFixture.TABULAR, Formats.XMLV2, true);
+    }
+
+    private void assertPatchRoundTrip(RatingPatchFixture fixture, String writeFormat,
+                                       boolean patchFromCollection) throws Exception {
+        String location = (patchFromCollection ? "CollectionPatch-" : "RatingPatch-")
+                + fixture.name() + (Formats.XMLV2.equals(writeFormat) ? "-XML" : "-JSON");
+        createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
+        String ratingId = location + fixture.idSuffix;
+        String initialDescription = "Original rating description";
+        String updatedDescription = "Updated rating description";
+
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode body = mapper.readTree(readResourceFile("cwms/cda/data/dto/rating/" + fixture.file)
+                .replace(fixture.location, location));
+        for (JsonNode entry : body.path("ratings").path("ratings")) {
+            JsonNode rating = entry.path(fixture.element);
+            if (ratingId.equals(rating.path("name").asText())) {
+                ObjectNode target = (ObjectNode) rating;
+                target.put("description", initialDescription);
+                if (fixture == RatingPatchFixture.FORMULA) {
+                    target.remove("values");
+                    target.put("formula", "I1 * 2");
+                }
+            }
+        }
+
+        String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
+
+		// First we POST the rating from the resources
+        given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .contentType(Formats.JSONV2)
+                .header("Authorization", authorization)
+                .queryParam(OFFICE, SPK)
+                .body(mapper.writeValueAsString(body))
+        .when()
+                .post("/ratings")
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_CREATED);
+
+		// Do a GET and assert that the rating has our expectd Description
+        String patchBody = patchFromCollection
+                ? assertCollectionRating(fixture, ratingId, writeFormat, initialDescription)
+                : assertSingleRating(fixture, ratingId, writeFormat, initialDescription);
+
+		// update the description
+		patchBody = patchBody.replace(initialDescription, updatedDescription);
+        if (patchFromCollection) {
+            assertFirstTabularPoint(patchBody, 17, 114000);
+            patchBody = patchBody.replaceFirst("<point>\\s*<ind>[^<]+</ind>\\s*<dep>[^<]+</dep>\\s*</point>",
+                    "<point><ind>17.25</ind><dep>114250</dep></point>");
+        }
+
+		// send the updated body as PATCH
+        given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .contentType(writeFormat)
+                .header("Authorization", authorization)
+                .queryParam(OFFICE, SPK)
+                .queryParam(REPLACE_BASE_CURVE, true)
+                .body(patchBody)
+        .when()
+                .patch("/ratings/{rating-id}", ratingId)
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_OK);
+
+        for (String readFormat : Arrays.asList(Formats.JSONV2, Formats.XMLV2)) {
+			// make sure the updated description stuck
+            String single = assertSingleRating(fixture, ratingId, readFormat, updatedDescription);
+            String collection = assertCollectionRating(fixture, ratingId, readFormat, updatedDescription);
+            if (patchFromCollection && Formats.XMLV2.equals(readFormat)) {
+                assertFirstTabularPoint(single, 17.25, 114250);
+                assertFirstTabularPoint(collection, 17.25, 114250);
+            }
+        }
+    }
+
+    private static void assertFirstTabularPoint(String body, double stage, double discharge) {
+        XmlPath xml = new XmlPath(body);
+        String point = "ratings.simple-rating.rating-points.point[0]";
+        assertEquals(stage, xml.getDouble(point + ".ind"), 0.00001);
+        assertEquals(discharge, xml.getDouble(point + ".dep"), 0.00001);
+    }
+
+    private static Stream<Arguments> ratingPatchFormats() {
+        return Arrays.stream(RatingPatchFixture.values()).flatMap(fixture ->
+                Stream.of(Arguments.of(fixture, Formats.JSONV2), Arguments.of(fixture, Formats.XMLV2)));
+    }
+
+    private static String assertSingleRating(RatingPatchFixture fixture, String ratingId, String format,
+                                             String description) {
+        boolean json = Formats.JSONV2.equals(format);
+        String path = json ? fixture.element : "ratings." + fixture.element;
+        String officePath = json ? ".office-id" : ".@office-id";
+        return given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .accept(format)
+                .queryParam(OFFICE, SPK)
+        .when()
+                .get("/ratings/{rating-id}", ratingId)
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_OK)
+                .contentType(format)
+                .body(path + officePath, is(SPK))
+                .body(path + ".rating-spec-id", is(ratingId))
+                .body(path + ".description", is(description))
+                .body(path + fixture.detailPath, notNullValue())
+                .extract()
+                .asString();
+    }
+
+    private static String assertCollectionRating(RatingPatchFixture fixture, String ratingId, String format,
+                                               String description) {
+        boolean json = Formats.JSONV2.equals(format);
+        String path = (json ? "ratings.ratings." : "ratings.") + fixture.element;
+        return given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .accept(format)
+                .queryParam(OFFICE, SPK)
+                .queryParam(NAME, ratingId)
+                .queryParam(AT, "2000-01-01T00:00:00Z")
+                .queryParam(END, "2021-01-01T00:00:00Z")
+        .when()
+                .get("/ratings")
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_OK)
+                .contentType(format)
+                .body(json ? path + ".name" : path + ".rating-spec-id",
+                        is(json ? Collections.singletonList(ratingId) : ratingId))
+                .body(json ? path + ".office" : path + ".@office-id",
+                        is(json ? Collections.singletonList(SPK) : SPK))
+                .body(path + ".description", is(json ? Collections.singletonList(description) : description))
+                .extract()
+                .asString();
+    }
+
+    private enum RatingPatchFixture {
+        TABULAR("rating_post.json", "FSMI", ".Stage;Flow.EXSA.PRODUCTION", "simple-rating",
+                ".rating-points.point[0].ind"),
+        FORMULA("rating_post.json", "FSMI", ".Stage;Flow.EXSA.PRODUCTION", "simple-rating", ".formula"),
+        USGS("rating_post_usgs.json", "USGSTEST", ".Stage;Flow.USGS-EXSA.USGS-NWIS", "usgs-stream-rating",
+                ".height-shifts.point[0].ind"),
+        VIRTUAL("rating_post_virtual.json", "VIRTTEST", ".Stage;Flow.Virtual.Production", "virtual-rating",
+                ".connections"),
+        TRANSITIONAL("rating_post_transitional.json", "TRANSTEST", ".Stage;Flow.Transitional.Production",
+                "transitional-rating", ".select.default");
+
+        private final String file;
+        private final String location;
+        private final String idSuffix;
+        private final String element;
+        private final String detailPath;
+
+        RatingPatchFixture(String file, String location, String idSuffix, String element, String detailPath) {
+            this.file = file;
+            this.location = location;
+            this.idSuffix = idSuffix;
+            this.element = element;
+            this.detailPath = detailPath;
+        }
+    }
 }
 

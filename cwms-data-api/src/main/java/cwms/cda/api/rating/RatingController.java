@@ -351,11 +351,13 @@ public class RatingController extends BaseCrudHandler {
                 ctx.contentType(contentType.getType());
             }
 
-            //At the moment, we still use the legacy formatting here, since we don't have a newer API for serializing/deserializing
-            //a collection of rating sets - unlike getOne.
-            String legacyFormat = Formats.getLegacyTypeFromContentType(contentType);
+            boolean xmlV2 = Formats.XMLV2.equals(contentType.toString());
+            String legacyFormat = xmlV2 ? Formats.JSON_LEGACY : Formats.getLegacyTypeFromContentType(contentType);
             String results = ratingDao.retrieveRatings(legacyFormat, names, unit, datum, office, start,
                     end, timezone);
+            if (xmlV2) {
+                results = JsonRatingUtils.jsonToXml(results);
+            }
 
             ctx.status(HttpServletResponse.SC_OK);
             addDeprecatedContentTypeWarning(ctx, contentType);

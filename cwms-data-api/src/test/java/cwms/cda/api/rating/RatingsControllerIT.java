@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import jakarta.servlet.http.HttpServletResponse;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingContainerXmlFactory;
@@ -421,8 +422,8 @@ class RatingsControllerIT extends DataApiTestIT{
             XmlPath xml = response.xmlPath();
             dates = xml.getList("ratings.usgs-stream-rating.effective-date");
             description = xml.get("ratings.usgs-stream-rating.description");
-            shifts = xml.getList("ratings.usgs-stream-rating.shifts");
-            ratingPoints = xml.getList("ratings.usgs-stream-rating.rating-points");
+            shifts = extractXmlPoints(xml, "height-shifts");
+            ratingPoints = extractXmlPoints(xml, "rating-points");
         }
 
         assertEquals(1, Collections.frequency(dates, "2016-06-11T05:00:00Z"));
@@ -469,8 +470,8 @@ class RatingsControllerIT extends DataApiTestIT{
             XmlPath xml = response.xmlPath();
             dates = xml.getList("ratings.usgs-stream-rating.effective-date");
             description = xml.get("ratings.usgs-stream-rating.description");
-            shifts = xml.getList("ratings.usgs-stream-rating.shifts");
-            ratingPoints = xml.getList("ratings.usgs-stream-rating.rating-points");
+            shifts = extractXmlPoints(xml, "height-shifts");
+            ratingPoints = extractXmlPoints(xml, "rating-points");
         }
 
         assertEquals(1, Collections.frequency(dates, "2016-06-11T05:00:00Z"));
@@ -516,8 +517,8 @@ class RatingsControllerIT extends DataApiTestIT{
             XmlPath xml = response.xmlPath();
             dates = xml.getList("ratings.usgs-stream-rating.effective-date");
             description = xml.get("ratings.usgs-stream-rating.description");
-            shifts = xml.getList("ratings.usgs-stream-rating.shifts");
-            ratingPoints = xml.getList("ratings.usgs-stream-rating.rating-points");
+            shifts = extractXmlPoints(xml, "height-shifts");
+            ratingPoints = extractXmlPoints(xml, "rating-points");
         }
 
         assertEquals(1, Collections.frequency(dates, "2016-06-11T05:00:00Z"));
@@ -536,6 +537,15 @@ class RatingsControllerIT extends DataApiTestIT{
 
         //resets description and shifts to original values since this test is iterating over different formats
         updateOneSet("cwms/cda/api/STJ-St_Joseph-Missouri_Stage_Flow_USGS-BASE_Production.xml", true);
+    }
+
+    private static List<String> extractXmlPoints(XmlPath xml, String element) {
+        String point = "ratings.usgs-stream-rating." + element + ".point";
+        List<String> independent = xml.getList(point + ".ind", String.class);
+        List<String> dependent = xml.getList(point + ".dep", String.class);
+        return IntStream.range(0, independent.size())
+                .mapToObj(i -> independent.get(i) + " " + dependent.get(i))
+                .collect(Collectors.toList());
     }
 
     @SuppressWarnings("unchecked")
