@@ -821,22 +821,13 @@ class RatingsControllerTestIT extends DataApiTestIT
         String fixture = readResourceFile("cwms/cda/api/spk/ratings_ind.xml").replace("Barren", location);
         String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
         postRatingDocument(fixture, Formats.XMLV2, authorization);
-        String exported = getRatingForExport(ratingId, format, HttpServletResponse.SC_OK);
+        String exported = getRatingResource("/ratings/{id}", ratingId, format, HttpServletResponse.SC_OK);
 
-        given()
-                .log().ifValidationFails(LogDetail.ALL, true)
-                .header("Authorization", authorization)
-                .queryParam(OFFICE, SPK)
-                .queryParam(METHOD, JooqDao.DeleteMethod.DELETE_ALL)
-        .when()
-                .delete("/ratings/spec/{rating-id}", ratingId)
-        .then()
-                .log().ifValidationFails(LogDetail.ALL, true)
-                .statusCode(HttpServletResponse.SC_NO_CONTENT);
-        getRatingForExport(ratingId, format, HttpServletResponse.SC_NOT_FOUND);
+        deleteRatingResource("/ratings/spec/{id}", ratingId, authorization);
+        getRatingResource("/ratings/{id}", ratingId, format, HttpServletResponse.SC_NOT_FOUND);
 
         postRatingDocument(exported, format, authorization);
-        String restored = getRatingForExport(ratingId, format, HttpServletResponse.SC_OK);
+        String restored = getRatingResource("/ratings/{id}", ratingId, format, HttpServletResponse.SC_OK);
 
         // Normalize only for comparison. The POST above uses the original GET body verbatim.
         ObjectMapper mapper = new ObjectMapper();
@@ -854,6 +845,64 @@ class RatingsControllerTestIT extends DataApiTestIT
         assertEquals(originalPoints, restoredRating.path("rating-points"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSONV2, Formats.XMLV2})
+    void test_export_and_recreate_rating_with_template(String format) throws IOException, java.sql.SQLException {
+        boolean xml = Formats.XMLV2.equals(format);
+        String location = xml ? "RatingReplayXml" : "RatingReplayJson";
+        String version = xml ? "ReplayXml" : "ReplayJson";
+        String parameters = "Opening-L1,Opening-BP1,Elev;Flow-BP1";
+        String templateId = parameters + "." + version;
+        String ratingId = location + "." + templateId + ".Production";
+        String templatePath = "/ratings/template/{id}";
+        String specPath = "/ratings/spec/{id}";
+        String ratingPath = "/ratings/{id}";
+
+        createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
+        String fixture = readResourceFile("cwms/cda/api/spk/ratings_ind.xml")
+                .replace("Barren", location)
+                .replace("Standard", version);
+        String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
+        postRatingDocument(fixture, Formats.XMLV2, authorization);
+        String exported = getRatingResource(ratingPath, ratingId, format, HttpServletResponse.SC_OK);
+
+        deleteRatingResource(specPath, ratingId, authorization);
+        deleteRatingResource(templatePath, templateId, authorization);
+        getRatingResource(templatePath, templateId, Formats.JSONV2, HttpServletResponse.SC_NOT_FOUND);
+        getRatingResource(specPath, ratingId, Formats.JSONV2, HttpServletResponse.SC_NOT_FOUND);
+        getRatingResource(ratingPath, ratingId, format, HttpServletResponse.SC_NOT_FOUND);
+
+        postRatingDocument(exported, format, authorization);
+        getRatingResource(templatePath, templateId, Formats.JSONV2, HttpServletResponse.SC_OK);
+        getRatingResource(specPath, ratingId, Formats.JSONV2, HttpServletResponse.SC_OK);
+        String restored = getRatingResource(ratingPath, ratingId, format, HttpServletResponse.SC_OK);
+
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode original = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(exported) : exported);
+        JsonNode replayed = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(restored) : restored);
+        assertEquals(version, replayed.path("rating-template").path("version").asText());
+        assertEquals(original.path("rating-template"), replayed.path("rating-template"));
+        assertEquals(templateId, replayed.path("rating-spec").path("template-id").asText());
+        assertEquals(original.path("rating-spec"), replayed.path("rating-spec"));
+        JsonNode rating = replayed.path("simple-rating");
+        assertEquals(ratingId, rating.path("rating-spec-id").asText());
+        assertEquals(original.path("simple-rating").path("effective-date"), rating.path("effective-date"));
+        assertEquals(original.path("simple-rating").path("rating-points"), rating.path("rating-points"));
+    }
+
+    private static void deleteRatingResource(String path, String id, String authorization) {
+        given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .header("Authorization", authorization)
+                .queryParam(OFFICE, SPK)
+                .queryParam(METHOD, JooqDao.DeleteMethod.DELETE_ALL)
+        .when()
+                .delete(path, id)
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_NO_CONTENT);
+    }
+
     private static void postRatingDocument(String body, String format, String authorization) {
         given()
                 .log().ifValidationFails(LogDetail.ALL, true)
@@ -868,13 +917,13 @@ class RatingsControllerTestIT extends DataApiTestIT
                 .statusCode(HttpServletResponse.SC_CREATED);
     }
 
-    private static String getRatingForExport(String ratingId, String format, int statusCode) {
+    private static String getRatingResource(String path, String id, String format, int statusCode) {
         return given()
                 .log().ifValidationFails(LogDetail.ALL, true)
                 .accept(format)
                 .queryParam(OFFICE, SPK)
         .when()
-                .get("/ratings/{rating-id}", ratingId)
+                .get(path, id)
         .then()
                 .log().ifValidationFails(LogDetail.ALL, true)
                 .statusCode(statusCode)
