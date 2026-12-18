@@ -893,6 +893,24 @@ class RatingsControllerTestIT extends DataApiTestIT
                 Stream.of(Arguments.of(fixture, Formats.JSONV2), Arguments.of(fixture, Formats.XMLV2)));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSONV2, Formats.XMLV2})
+    void test_export_and_recreate_usgs_rating(String format) throws IOException, java.sql.SQLException {
+        boolean xml = Formats.XMLV2.equals(format);
+        String location = xml ? "ReplayUsgsXml" : "ReplayUsgsJson";
+        String version = xml ? "USGS-ReplayXml" : "USGS-ReplayJson";
+        String templateId = "Stage;Flow." + version;
+        String ratingId = location + "." + templateId + ".USGS-NWIS";
+
+        createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
+        String fixture = readResourceFile("cwms/cda/data/dto/rating/rating_post_usgs.json")
+                .replace("USGSTEST", location)
+                .replace("USGS-EXSA", version);
+        String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
+        postRatingDocument(fixture, Formats.JSONV2, authorization);
+        assertExportAndRecreate(templateId, ratingId, "usgs-stream-rating", format, authorization);
+    }
+
     private static void assertExportAndRecreate(String templateId, String ratingId, String element,
                                                  String format, String authorization) throws IOException {
         String templatePath = "/ratings/template/{id}";
@@ -931,6 +949,12 @@ class RatingsControllerTestIT extends DataApiTestIT
         assertEquals(originalRating.path("effective-date"), rating.path("effective-date"));
         if ("simple-rating".equals(element)) {
             assertEquals(originalRating.path("rating-points"), rating.path("rating-points"));
+        } else if ("usgs-stream-rating".equals(element)) {
+            assertEquals(4, rating.path("rating-points").findPath("point").size());
+            assertEquals(2, rating.path("height-shifts").findPath("point").size());
+            assertEquals(originalRating.path("rating-points"), rating.path("rating-points"));
+            assertEquals(originalRating.path("height-shifts"), rating.path("height-shifts"));
+            assertEquals(originalRating.path("height-offsets"), rating.path("height-offsets"));
         } else {
             String sourceElement = "virtual-rating".equals(element) ? "source-rating" : "rating-spec-id";
             String rules = "virtual-rating".equals(element) ? "connections" : "select";
