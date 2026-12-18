@@ -276,7 +276,8 @@ task integrationTests(type: Test) {
         includeTags "integration"
     }
     shouldRunAfter test
-    classpath += configurations.baseLibs
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + configurations.baseLibs
     // The before all extension will take care of these properties
     systemProperties(providers.gradlePropertiesPrefixedBy("CDA").map { map -> map.findAll { k,v -> !k.startsWith("CDA_JDBC")}}.get())
     systemProperties(providers.gradlePropertiesPrefixedBy("testcontainer").get()) // += project.properties.findAll { k, v -> k.startsWith("testcontainer") }
@@ -337,7 +338,8 @@ tasks.register("executeOpenAPIConversion", Test) {
         includeTags "openapi"
     }
 
-    classpath += configurations.baseLibs
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + configurations.baseLibs
     // The before all extension will take care of these properties
     systemProperties(providers.gradlePropertiesPrefixedBy("CDA").map { map -> map.findAll { k,v -> !k.startsWith("CDA_JDBC")}}.get())
     systemProperties(providers.gradlePropertiesPrefixedBy("testcontainer").get())
