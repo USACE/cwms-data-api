@@ -37,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import cwms.cda.api.DataApiTestIT;
 import cwms.cda.data.dao.JooqDao;
+import cwms.cda.data.dao.JsonRatingUtils;
 import cwms.cda.data.dao.VerticalDatum;
 import cwms.cda.formatters.Formats;
 import fixtures.TestAccounts;
@@ -59,6 +60,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("integration")
 class RatingsControllerTestIT extends DataApiTestIT
@@ -807,6 +809,77 @@ class RatingsControllerTestIT extends DataApiTestIT
     @Test
     void test_collection_xml_patch_round_trip() throws Exception {
         assertPatchRoundTrip(RatingPatchFixture.TABULAR, Formats.XMLV2, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Formats.JSONV2, Formats.XMLV2})
+    void test_export_delete_and_recreate_rating(String format) throws IOException, java.sql.SQLException {
+        boolean xml = Formats.XMLV2.equals(format);
+        String location = xml ? "RatingExportXml" : "RatingExportJson";
+        String ratingId = location + ".Opening-L1,Opening-BP1,Elev;Flow-BP1.Standard.Production";
+        createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
+        String fixture = readResourceFile("cwms/cda/api/spk/ratings_ind.xml").replace("Barren", location);
+        String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
+        postRatingDocument(fixture, Formats.XMLV2, authorization);
+        String exported = getRatingForExport(ratingId, format, HttpServletResponse.SC_OK);
+
+        given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .header("Authorization", authorization)
+                .queryParam(OFFICE, SPK)
+                .queryParam(METHOD, JooqDao.DeleteMethod.DELETE_ALL)
+        .when()
+                .delete("/ratings/spec/{rating-id}", ratingId)
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_NO_CONTENT);
+        getRatingForExport(ratingId, format, HttpServletResponse.SC_NOT_FOUND);
+
+        postRatingDocument(exported, format, authorization);
+        String restored = getRatingForExport(ratingId, format, HttpServletResponse.SC_OK);
+
+        // Normalize only for comparison. The POST above uses the original GET body verbatim.
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode originalRating = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(exported) : exported)
+                .path("simple-rating");
+        JsonNode restoredRating = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(restored) : restored)
+                .path("simple-rating");
+        assertEquals(ratingId, restoredRating.path("rating-spec-id").asText());
+        assertEquals(SPK, restoredRating.path("office-id").asText());
+        assertEquals(originalRating.path("effective-date"), restoredRating.path("effective-date"));
+        assertEquals(originalRating.path("units-id"), restoredRating.path("units-id"));
+        JsonNode originalPoints = originalRating.path("rating-points");
+        assertEquals(1, originalPoints.findValues("other-ind").size());
+        assertEquals(2, originalPoints.findValue("other-ind").size());
+        assertEquals(originalPoints, restoredRating.path("rating-points"));
+    }
+
+    private static void postRatingDocument(String body, String format, String authorization) {
+        given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .contentType(format)
+                .header("Authorization", authorization)
+                .queryParam(OFFICE, SPK)
+                .body(body)
+        .when()
+                .post("/ratings")
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(HttpServletResponse.SC_CREATED);
+    }
+
+    private static String getRatingForExport(String ratingId, String format, int statusCode) {
+        return given()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .accept(format)
+                .queryParam(OFFICE, SPK)
+        .when()
+                .get("/ratings/{rating-id}", ratingId)
+        .then()
+                .log().ifValidationFails(LogDetail.ALL, true)
+                .statusCode(statusCode)
+                .extract()
+                .asString();
     }
 
     private void assertPatchRoundTrip(RatingPatchFixture fixture, String writeFormat,
