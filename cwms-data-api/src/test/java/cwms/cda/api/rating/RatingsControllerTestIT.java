@@ -51,6 +51,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingContainerXmlFactory;
 import mil.army.usace.hec.cwms.rating.io.xml.RatingSetContainerXmlFactory;
@@ -854,16 +856,49 @@ class RatingsControllerTestIT extends DataApiTestIT
         String parameters = "Opening-L1,Opening-BP1,Elev;Flow-BP1";
         String templateId = parameters + "." + version;
         String ratingId = location + "." + templateId + ".Production";
-        String templatePath = "/ratings/template/{id}";
-        String specPath = "/ratings/spec/{id}";
-        String ratingPath = "/ratings/{id}";
-
         createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
         String fixture = readResourceFile("cwms/cda/api/spk/ratings_ind.xml")
                 .replace("Barren", location)
                 .replace("Standard", version);
         String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
         postRatingDocument(fixture, Formats.XMLV2, authorization);
+        assertExportAndRecreate(templateId, ratingId, "simple-rating", format, authorization);
+    }
+
+    @ParameterizedTest(name = "{0} export and recreate as {1}")
+    @MethodSource("derivedRatingExportFormats")
+    void test_export_and_recreate_derived_rating(RatingPatchFixture fixture, String format)
+            throws IOException, java.sql.SQLException {
+        boolean xml = Formats.XMLV2.equals(format);
+        String originalVersion = fixture == RatingPatchFixture.VIRTUAL ? "Virtual" : "Transitional";
+        String version = originalVersion + (xml ? "ReplayXml" : "ReplayJson");
+        String location = "Replay" + (fixture == RatingPatchFixture.VIRTUAL ? "Virt" : "Trans")
+                + (xml ? "Xml" : "Json");
+        String templateId = "Stage;Flow." + version;
+        String ratingId = location + "." + templateId + ".Production";
+        createLocationWithVerticalDatum(location, true, SPK, VerticalDatum.NAVD88);
+        String fixtureBody = readResourceFile("cwms/cda/data/dto/rating/" + fixture.file)
+                .replace(fixture.location, location)
+                .replace("Stage;Flow." + originalVersion, templateId)
+                .replace("\"" + originalVersion + "\"", "\"" + version + "\"");
+        String authorization = TestAccounts.KeyUser.SPK_NORMAL.toHeaderValue();
+        postRatingDocument(fixtureBody, Formats.JSONV2, authorization);
+
+        // The source curves have separate specs and templates and remain available during replay.
+        assertExportAndRecreate(templateId, ratingId, fixture.element, format, authorization);
+    }
+
+    private static Stream<Arguments> derivedRatingExportFormats() {
+        return Stream.of(RatingPatchFixture.VIRTUAL, RatingPatchFixture.TRANSITIONAL).flatMap(fixture ->
+                Stream.of(Arguments.of(fixture, Formats.JSONV2), Arguments.of(fixture, Formats.XMLV2)));
+    }
+
+    private static void assertExportAndRecreate(String templateId, String ratingId, String element,
+                                                 String format, String authorization) throws IOException {
+        String templatePath = "/ratings/template/{id}";
+        String specPath = "/ratings/spec/{id}";
+        String ratingPath = "/ratings/{id}";
+        boolean xml = Formats.XMLV2.equals(format);
         String exported = getRatingResource(ratingPath, ratingId, format, HttpServletResponse.SC_OK);
 
         deleteRatingResource(specPath, ratingId, authorization);
@@ -880,14 +915,39 @@ class RatingsControllerTestIT extends DataApiTestIT
         ObjectMapper mapper = new ObjectMapper();
         JsonNode original = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(exported) : exported);
         JsonNode replayed = mapper.readTree(xml ? JsonRatingUtils.xmlToJson(restored) : restored);
-        assertEquals(version, replayed.path("rating-template").path("version").asText());
-        assertEquals(original.path("rating-template"), replayed.path("rating-template"));
-        assertEquals(templateId, replayed.path("rating-spec").path("template-id").asText());
-        assertEquals(original.path("rating-spec"), replayed.path("rating-spec"));
-        JsonNode rating = replayed.path("simple-rating");
+        Function<JsonNode, String> templateKey = template -> template.path("parameters-id").asText()
+                + "." + template.path("version").asText();
+        assertEquals(findRatingDefinition(original.path("rating-template"), templateId, templateKey),
+                findRatingDefinition(replayed.path("rating-template"), templateId, templateKey));
+        Function<JsonNode, String> specKey = spec -> spec.path("rating-spec-id").asText();
+        JsonNode restoredSpec = findRatingDefinition(replayed.path("rating-spec"), ratingId, specKey);
+        assertEquals(templateId, restoredSpec.path("template-id").asText());
+        assertEquals(findRatingDefinition(original.path("rating-spec"), ratingId, specKey), restoredSpec);
+        JsonNode rating = replayed.path(element);
+        JsonNode originalRating = original.path(element);
         assertEquals(ratingId, rating.path("rating-spec-id").asText());
-        assertEquals(original.path("simple-rating").path("effective-date"), rating.path("effective-date"));
-        assertEquals(original.path("simple-rating").path("rating-points"), rating.path("rating-points"));
+        assertEquals(SPK, rating.path("office-id").asText());
+        assertEquals(originalRating.path("units-id"), rating.path("units-id"));
+        assertEquals(originalRating.path("effective-date"), rating.path("effective-date"));
+        if ("simple-rating".equals(element)) {
+            assertEquals(originalRating.path("rating-points"), rating.path("rating-points"));
+        } else {
+            String sourceElement = "virtual-rating".equals(element) ? "source-rating" : "rating-spec-id";
+            String rules = "virtual-rating".equals(element) ? "connections" : "select";
+            assertEquals(2, rating.path("source-ratings").path(sourceElement).size());
+            assertEquals(originalRating.path("source-ratings"), rating.path("source-ratings"));
+            assertEquals(originalRating.path(rules), rating.path(rules));
+        }
+    }
+
+    private static JsonNode findRatingDefinition(JsonNode definitions, String id, Function<JsonNode, String> key) {
+        Iterable<JsonNode> entries = definitions.isArray() ? definitions : List.of(definitions);
+        for (JsonNode entry : entries) {
+            if (id.equals(key.apply(entry))) {
+                return entry;
+            }
+        }
+        throw new AssertionError("Missing rating definition " + id);
     }
 
     private static void deleteRatingResource(String path, String id, String authorization) {
