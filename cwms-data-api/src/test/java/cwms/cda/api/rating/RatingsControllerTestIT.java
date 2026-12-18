@@ -106,9 +106,9 @@ class RatingsControllerTestIT extends DataApiTestIT
 		createLocationWithVerticalDatum(EXISTING_LOC, true, SPK, VerticalDatum.NAVD88);
 
 		String ratingXml = readResourceFile("cwms/cda/api/Zanesville_Stage_Flow_COE_Production.xml");
-		ratingXml = ratingXml.replaceAll("Zanesville", EXISTING_LOC);
-		String ratingXml2 = ratingXml.replaceAll("2002-04-09T13:53:01Z", "2016-06-06T00:00:00Z");
-		String ratingXml3 = ratingXml.replaceAll("2002-04-09T13:53:01Z", "2085-06-06T00:00:00Z");
+		ratingXml = ratingXml.replace("Zanesville", EXISTING_LOC);
+		String ratingXml2 = ratingXml.replace("2002-04-09T13:53:01Z", "2016-06-06T00:00:00Z");
+		String ratingXml3 = ratingXml.replace("2002-04-09T13:53:01Z", "2085-06-06T00:00:00Z");
 		RatingSetContainer container = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml);
 		RatingSetContainer container2 = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml2);
 		RatingSetContainer container3 = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml3);
@@ -213,9 +213,9 @@ class RatingsControllerTestIT extends DataApiTestIT
         createLocationWithVerticalDatum(EXISTING_LOC_LONG, true, SPK, VerticalDatum.NAVD88);
 
         String ratingXml = readResourceFile("cwms/cda/api/long-rating.xml");
-        ratingXml = ratingXml.replaceAll("Zanesville", EXISTING_LOC_LONG);
-        String ratingXml2 = ratingXml.replaceAll("2002-04-09T13:53:01Z", "2016-06-06T00:00:00Z");
-        String ratingXml3 = ratingXml.replaceAll("2002-04-09T13:53:01Z", "2085-06-06T00:00:00Z");
+        ratingXml = ratingXml.replace("Zanesville", EXISTING_LOC_LONG);
+        String ratingXml2 = ratingXml.replace("2002-04-09T13:53:01Z", "2016-06-06T00:00:00Z");
+        String ratingXml3 = ratingXml.replace("2002-04-09T13:53:01Z", "2085-06-06T00:00:00Z");
         RatingSetContainer container = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml);
         RatingSetContainer container2 = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml2);
         RatingSetContainer container3 = RatingSetContainerXmlFactory.ratingSetContainerFromXml(ratingXml3);
@@ -525,7 +525,7 @@ class RatingsControllerTestIT extends DataApiTestIT
     void test_1206_rating_create_json() throws IOException {
         // example from 1206 but office changed to SPK
         String body = readResourceFile("cwms/cda/api/spk/ratings_ind.json");
-        body = body.replaceAll("Barren", EXISTING_LOC);
+        body = body.replace("Barren", EXISTING_LOC);
         TestAccounts.KeyUser user = TestAccounts.KeyUser.SPK_NORMAL;
 
         // Create the set
@@ -549,7 +549,7 @@ class RatingsControllerTestIT extends DataApiTestIT
     void test_1206_rating_create_xml() throws IOException {
         // example from 1206 but office changed to SPK and converted to xml
         String body = readResourceFile("cwms/cda/api/spk/ratings_ind.xml");
-        body = body.replaceAll("Barren", EXISTING_LOC);
+        body = body.replace("Barren", EXISTING_LOC);
         TestAccounts.KeyUser user = TestAccounts.KeyUser.SPK_NORMAL;
 
         // Create the set
@@ -573,9 +573,9 @@ class RatingsControllerTestIT extends DataApiTestIT
     void test_1758_rating_post() throws IOException {
         TestAccounts.KeyUser user = TestAccounts.KeyUser.SPK_NORMAL;
         String ratingId = "FSMI.Stage;Flow.EXSA.PRODUCTION";
-        ratingId = ratingId.replaceAll("FSMI", EXISTING_LOC);
+        ratingId = ratingId.replace("FSMI", EXISTING_LOC);
         String body = readResourceFile("cwms/cda/data/dto/rating/rating_post.json");
-        body = body.replaceAll("FSMI", EXISTING_LOC);
+        body = body.replace("FSMI", EXISTING_LOC);
         String template = readResourceFile("cwms/cda/api/spk/rating_template.json");
 
         //Create Template
