@@ -12,7 +12,8 @@ import cwms.cda.api.DataApiTestIT;
 import cwms.cda.api.LocationCleanup;
 import cwms.cda.api.enums.Nation;
 import cwms.cda.api.errors.NotFoundException;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import fixtures.CwmsDataApiSetupCallback;
@@ -117,14 +118,14 @@ public abstract class ProjectStructureIT extends DataApiTestIT {
 	}
 
 	public static void storeLocation(DSLContext context, Location loc) throws IOException {
-		LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+		LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
 		deleteLocation(context, loc.getOfficeId(), loc.getName());
 		locationsDao.storeLocation(loc, false);
 		LocationCleanup.locationsCreated.add(loc);
 	}
 
 	public static void deleteLocation(DSLContext context, String officeId, String locId) {
-		LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+		LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
 		try {
 			locationsDao.deleteLocation(locId, officeId, true);
 		} catch (NotFoundException ex) {

@@ -20,6 +20,7 @@ import cwms.cda.formatters.xml.XMLv1;
 import cwms.cda.formatters.xml.XMLv2;
 import io.javalin.openapi.OpenApiNaming;
 import io.javalin.openapi.OpenApiNamingStrategy;
+import org.geojson.GeometryCollection;
 
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -65,6 +66,7 @@ public final class Location extends CwmsDTO {
     private final String elevationUnits;
     @JsonInclude(JsonInclude.Include.NON_ABSENT)
     private final List<LocationAlias> aliases;
+    private final GeometryCollection geometry;
 
     private Location() {
         this(new Builder(null, null, null, null, null,null, null));
@@ -95,6 +97,7 @@ public final class Location extends CwmsDTO {
         this.boundingOfficeId = builder.boundingOfficeId;
         this.elevationUnits = builder.elevationUnits;
         this.aliases = builder.aliases;
+        this.geometry = builder.geometry;
     }
 
     public String getName() {
@@ -187,6 +190,10 @@ public final class Location extends CwmsDTO {
 
     public Optional<List<LocationAlias>> getAliases() {
         return Optional.ofNullable(aliases);
+    }
+
+    public Optional<GeometryCollection> getGeometry() {
+        return Optional.ofNullable(geometry);
     }
 
     @Override
@@ -308,6 +315,7 @@ public final class Location extends CwmsDTO {
         private String boundingOfficeId;
         private String elevationUnits;
         private List<LocationAlias> aliases;
+        private GeometryCollection geometry;
         private static final String MISSING_NAME_ERROR_MSG = "Location name is a required field";
         private final Map<String, Consumer<Object>> propertyFunctionMap = new HashMap<>();
 
@@ -367,6 +375,7 @@ public final class Location extends CwmsDTO {
             this.boundingOfficeId = location.getBoundingOfficeId();
             this.elevationUnits = location.getElevationUnits();
             this.aliases = location.getAliases().orElse(null);
+            this.geometry = location.getGeometry().orElse(null);
             buildPropertyFunctions();
         }
 
@@ -414,6 +423,7 @@ public final class Location extends CwmsDTO {
                 boundingOfficeIdVal -> withBoundingOfficeId((String) boundingOfficeIdVal));
             propertyFunctionMap.put("elevation-units",
                     elevUnits -> withElevationUnits((String) elevUnits));
+            propertyFunctionMap.put("geometry", geometryVal -> withGeometry((GeometryCollection) geometryVal));
         }
 
         @JsonIgnore
@@ -547,6 +557,11 @@ public final class Location extends CwmsDTO {
 
         public Builder withAliases(List<LocationAlias> aliases) {
             this.aliases = aliases;
+            return this;
+        }
+
+        public Builder withGeometry(GeometryCollection geometry) {
+            this.geometry = geometry;
             return this;
         }
 

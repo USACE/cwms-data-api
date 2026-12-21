@@ -149,7 +149,7 @@ final class StreamDaoTestIT extends DataApiTestIT {
             streamDao.deleteStream(office, newId, DeleteRule.DELETE_ALL);
             streamDao.deleteStream(flowsIntoStream.getId().getOfficeId(), flowsIntoStream.getId().getName(), DeleteRule.DELETE_ALL);
             streamDao.deleteStream(divertsFromStream.getId().getOfficeId(), divertsFromStream.getId().getName(), DeleteRule.DELETE_ALL);
-            LocationsDaoImpl locationDao = new LocationsDaoImpl(getDslContext(c, OFFICE_ID));
+            LocationsDao locationDao = LocationsDaoFactory.getLocationsDao(getDslContext(c, OFFICE_ID));
             locationDao.deleteLocation(newId, OFFICE_ID);
         }, CwmsDataApiSetupCallback.getWebUser());
     }

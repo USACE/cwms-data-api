@@ -36,7 +36,8 @@ import cwms.cda.api.Controllers;
 import cwms.cda.api.DataApiTestIT;
 import cwms.cda.api.enums.Nation;
 import cwms.cda.data.dao.DeleteRule;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.EmbankmentDao;
 import cwms.cda.data.dao.project.ProjectDao;
 import cwms.cda.data.dao.project.ProjectKind;
@@ -92,7 +93,7 @@ public class ProjectChildLocationHandlerIT extends DataApiTestIT {
                 throw new RuntimeException(e);
             }
 
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(dsl);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(dsl);
             Location location1 = buildTestLocation(OFFICE, locName1);
             try {
                 locationsDao.storeLocation(location1, false);

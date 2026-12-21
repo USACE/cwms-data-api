@@ -65,7 +65,7 @@ import cwms.cda.api.errors.CdaError;
 import cwms.cda.api.errors.DeleteConflictException;
 import cwms.cda.api.errors.ExceptionTraceSupport;
 import cwms.cda.data.dao.LocationsDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.StatusResponse;
@@ -458,7 +458,7 @@ public class LocationController implements CrudHandler {
     }
 
     public static LocationsDao getLocationsDao(DSLContext dsl) {
-        return new LocationsDaoImpl(dsl);
+        return LocationsDaoFactory.getLocationsDao(dsl);
     }
 
 

@@ -43,7 +43,7 @@ import cwms.cda.api.errors.UnsupportedParametersException;
 import cwms.cda.data.dao.CatalogRequestParameters;
 import cwms.cda.data.dao.JooqDao;
 import cwms.cda.data.dao.LocationsDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.TimeSeriesDao;
 import cwms.cda.data.dao.TimeSeriesDaoImpl;
 import cwms.cda.data.dto.Catalog;
@@ -377,7 +377,7 @@ public class CatalogController implements CrudHandler {
                     .withIncludeAliases(includeAliases)
                     .build();
 
-                LocationsDao dao = new LocationsDaoImpl(dsl);
+                LocationsDao dao = LocationsDaoFactory.getLocationsDao(dsl);
                 cat = dao.getLocationCatalog(cursor, pageSize, parameters);
             }
             if (cat != null) {

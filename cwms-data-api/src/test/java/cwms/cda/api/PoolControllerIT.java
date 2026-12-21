@@ -35,7 +35,8 @@ import static org.hamcrest.Matchers.notNullValue;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.LocationLevelsDaoImpl;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.Pool;
@@ -108,7 +109,7 @@ final class PoolControllerIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext context = getDslContext(c, PROJECT_LOC.getOfficeId());
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             try {
                 CWMS_PROJECT_PACKAGE.call_DELETE_PROJECT(context.configuration(), PROJECT_LOC.getName(),
                       DeleteRule.DELETE_ALL.getRule(), PROJECT_LOC.getOfficeId());

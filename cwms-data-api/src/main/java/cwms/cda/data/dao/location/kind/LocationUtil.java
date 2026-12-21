@@ -29,20 +29,107 @@ import static cwms.cda.data.dao.JooqDao.formatBool;
 import static cwms.cda.data.dao.JooqDao.parseBool;
 import static cwms.cda.data.dao.JooqDao.toBigDecimal;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import cwms.cda.api.enums.Nation;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.LookupType;
 import cwms.cda.helpers.ZoneIdHelper;
+import java.util.Collections;
 import java.util.Optional;
+import org.geojson.GeometryCollection;
+import org.geojson.GeoJsonObject;
+import org.jooq.Geometry;
+import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
+import org.locationtech.jts.io.WKTReader;
+import org.locationtech.jts.io.WKTWriter;
+import org.locationtech.jts.io.geojson.GeoJsonReader;
+import org.locationtech.jts.io.geojson.GeoJsonWriter;
 import usace.cwms.db.jooq.codegen.udt.records.LOCATION_OBJ_T;
 import usace.cwms.db.jooq.codegen.udt.records.LOCATION_REF_T;
 import usace.cwms.db.jooq.codegen.udt.records.LOOKUP_TYPE_OBJ_T;
 
 public final class LocationUtil {
 
+    private static final ObjectMapper GEOMETRY_MAPPER = new ObjectMapper();
+
     private LocationUtil() {
         throw new AssertionError("Utility class");
+    }
+
+    /**
+     * Converts a WKT or hex WKB geometry collection to GeoJSON. SRID metadata is not retained.
+     *
+     * @param geometry jOOQ geometry, or null
+     * @return the corresponding collection, or null
+     * @throws IllegalArgumentException if the geometry is invalid or is not a collection
+     */
+    public static GeometryCollection toGeometryCollection(Geometry geometry) {
+        if (geometry == null) {
+            return null;
+        }
+        try {
+            String data = geometry.data().trim();
+            org.locationtech.jts.geom.Geometry parsed = data.matches("(?i)[0-9a-f]+")
+                    ? new WKBReader().read(WKBReader.hexToBytes(data)) : new WKTReader().read(data);
+            if (!"GeometryCollection".equals(parsed.getGeometryType())) {
+                throw new IllegalArgumentException("Expected a geometry collection");
+            }
+            GeoJsonWriter writer = new GeoJsonWriter(16);
+            writer.setEncodeCRS(false);
+            return GEOMETRY_MAPPER.readValue(writer.write(parsed), GeometryCollection.class);
+        } catch (ParseException | JsonProcessingException ex) {
+            throw new IllegalArgumentException("Invalid geometry collection", ex);
+        }
+    }
+
+    /**
+     * Converts a GeoJSON geometry to a geometry collection, wrapping single geometries as needed.
+     *
+     * @param json GeoJSON geometry, or null/blank
+     * @return the corresponding collection, or null
+     * @throws IllegalArgumentException if the JSON is invalid or is not a geometry
+     */
+    public static GeometryCollection fromGeoJson(String json) {
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            GeoJsonObject parsed = GEOMETRY_MAPPER.readValue(json, GeoJsonObject.class);
+            if (parsed instanceof GeometryCollection collection) {
+                return collection;
+            }
+            if (parsed instanceof org.geojson.Geometry geometry) {
+                GeometryCollection collection = new GeometryCollection();
+                collection.setGeometries(Collections.singletonList(geometry));
+                return collection;
+            }
+            throw new IllegalArgumentException("Expected a GeoJSON geometry");
+        } catch (JsonProcessingException ex) {
+            throw new IllegalArgumentException("Invalid GeoJSON geometry", ex);
+        }
+    }
+
+    /**
+     * Converts a GeoJSON geometry collection to jOOQ geometry encoded as WKT.
+     *
+     * @param geometry GeoJSON collection, or null
+     * @return the corresponding jOOQ geometry, or null
+     * @throws IllegalArgumentException if the collection cannot be converted
+     */
+    public static Geometry toJooqGeometry(GeometryCollection geometry) {
+        if (geometry == null) {
+            return null;
+        }
+        try {
+            String json = GEOMETRY_MAPPER.writeValueAsString(geometry);
+            org.locationtech.jts.geom.Geometry parsed = new GeoJsonReader().read(json);
+            return Geometry.valueOf(new WKTWriter(3).write(parsed));
+        } catch (ParseException | JsonProcessingException ex) {
+            throw new IllegalArgumentException("Invalid geometry collection", ex);
+        }
     }
 
     public static CwmsId getLocationIdentifier(LOCATION_REF_T ref) {
@@ -232,6 +319,7 @@ public final class LocationUtil {
                     .withStateInitial(location.getSTATE_INITIAL())
                     .withLocationType(location.getLOCATION_TYPE())
                     .withNearestCity(location.getNEAREST_CITY())
+                    .withGeometry(toGeometryCollection(location.getGEOMETRY()))
                     .build();
         }
         return retval;
@@ -263,6 +351,7 @@ public final class LocationUtil {
             retval.setSTATE_INITIAL(location.getStateInitial());
             retval.setLOCATION_TYPE(location.getLocationType());
             retval.setNEAREST_CITY(location.getNearestCity());
+            retval.setGEOMETRY(toJooqGeometry(location.getGeometry().orElse(null)));
         }
         return retval;
     }

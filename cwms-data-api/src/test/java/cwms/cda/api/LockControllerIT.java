@@ -41,7 +41,8 @@ import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.LocationLevelsDao;
 import cwms.cda.data.dao.LocationLevelsDaoImpl;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dao.location.kind.LockDao;
 import cwms.cda.data.dto.CwmsId;
@@ -149,7 +150,7 @@ final class LockControllerIT extends DataApiTestIT {
         databaseLink.connection(c -> {
             try {
                 DSLContext context = getDslContext(c, LOCK_LOC.getOfficeId());
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 locationsDao.storeLocation(PROJECT_LOC, false);
                 locationsDao.storeLocation(PROJECT_LOC2, false);
                 PROJECT_OBJ_T projectObjT = buildProject(PROJECT_LOC);
@@ -170,7 +171,7 @@ final class LockControllerIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext context = getDslContext(c, LOCK_LOC.getOfficeId());
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             try {
                 locationsDao.deleteLocation(LOCK_LOC.getName(), LOCK_LOC.getOfficeId(), true);
 

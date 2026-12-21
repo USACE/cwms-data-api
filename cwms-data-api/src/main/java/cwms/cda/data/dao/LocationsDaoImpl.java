@@ -42,7 +42,6 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.noCondition;
 import static org.jooq.impl.DSL.select;
-import static org.jooq.impl.DSL.table;
 import static usace.cwms.db.jooq.codegen.tables.AV_LOC.AV_LOC;
 import static usace.cwms.db.jooq.codegen.tables.AV_LOC_ALIAS.AV_LOC_ALIAS;
 
@@ -107,7 +106,7 @@ public class LocationsDaoImpl extends JooqDao<Location> implements LocationsDao 
     private static Boolean HAS_SEARCH_COLUMN;
 
 
-    public LocationsDaoImpl(DSLContext dsl) {
+    LocationsDaoImpl(DSLContext dsl) {
         super(dsl);
     }
 
