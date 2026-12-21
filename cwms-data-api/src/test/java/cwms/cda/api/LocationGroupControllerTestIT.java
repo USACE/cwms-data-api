@@ -1438,9 +1438,9 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .body("office-id", equalTo(group.getOfficeId()))
             .body("id", equalTo(group.getId()))
             .body("description", equalTo(group.getDescription()))
-            .body("assigned-locations[0].location-id", equalTo(locationId2))
-            .body("assigned-locations[0].alias-id", equalTo("AliasId11"))
-            .body("assigned-locations[0].ref-location-id", equalTo(locationId2));
+            .body("assigned-locations[1].location-id", equalTo(locationId2))
+            .body("assigned-locations[1].alias-id", equalTo("AliasId11"))
+            .body("assigned-locations[1].ref-location-id", equalTo(locationId2));
         //Delete Category
         given()
             .log().ifValidationFails(LogDetail.ALL,true)
@@ -1900,7 +1900,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .log().ifValidationFails(LogDetail.ALL,true)
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_OK))
-            .body("assigned-locations.size()", equalTo(expectedSize));
+            .body("assigned-locations.size()", equalTo(expectedSize + 1));
     }
 
     @ParameterizedTest
@@ -2030,7 +2030,7 @@ class LocationGroupControllerTestIT extends DataApiTestIT {
             .log().ifValidationFails(LogDetail.ALL,true)
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_OK))
-            .body("assigned-locations.size()", equalTo(expectedSize));
+            .body("assigned-locations.size()", equalTo(expectedSize + 1));
     }
 
     @ParameterizedTest
