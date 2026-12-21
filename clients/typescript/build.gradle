@@ -10,7 +10,7 @@ plugins {
     // The below is triggering one gradle warning about Configuration.setVisible.
     // The explicit call is found in the OpenAPiGeneratorPlugin source.
     // Thus it would appear we must wait for an upstream fix.
-    id 'org.openapi.generator' version '7.25.0'
+    id 'org.openapi.generator' version '7.28.0'
 }
 
 def npmCacheDir = layout.buildDirectory.dir("npm-cache")
