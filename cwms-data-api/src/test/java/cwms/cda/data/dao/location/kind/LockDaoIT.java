@@ -33,7 +33,8 @@ import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.LocationLevelsDao;
 import cwms.cda.data.dao.LocationLevelsDaoImpl;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.locationlevel.ConstantLocationLevel;
@@ -77,7 +78,7 @@ final class LockDaoIT extends ProjectStructureIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
                 DSLContext context = getDslContext(c, OFFICE_ID);
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 try {
                     locationsDao.storeLocation(LOCK_LOC1, false);
                     locationsDao.storeLocation(LOCK_LOC2, false);
@@ -95,7 +96,7 @@ final class LockDaoIT extends ProjectStructureIT {
         databaseLink.connection(c -> {
                 DSLContext context = getDslContext(c, OFFICE_ID);
                 LockDao lockDao = new LockDao(context);
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 LocationLevelsDao locationLevelsDao = new LocationLevelsDaoImpl(context);
                 try {
                     locationsDao.deleteLocation(LOCK_LOC1.getName(), OFFICE_ID, true);
