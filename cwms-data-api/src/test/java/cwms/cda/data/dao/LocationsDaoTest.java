@@ -50,7 +50,7 @@ class LocationsDaoTest extends DaoTest {
     void testStoreLocation() throws Exception {
         try {
             Location location = buildTestLocation();
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(getDslContext(getConnection(),
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(),
                     OFFICE_ID));
             locationsDao.storeLocation(location, false);
             Location retrievedLocation = locationsDao.getLocation(location.getName(),
@@ -64,7 +64,7 @@ class LocationsDaoTest extends DaoTest {
     @Test
     void testDeleteLocation() throws Exception {
         Location location = buildTestLocation();
-        LocationsDaoImpl locationsDao = new LocationsDaoImpl(getDslContext(getConnection(),
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(),
                 OFFICE_ID));
         locationsDao.storeLocation(location, false);
         locationsDao.deleteLocation(location.getName(), location.getOfficeId());
@@ -77,7 +77,7 @@ class LocationsDaoTest extends DaoTest {
         Location location = buildTestLocation();
         Location renamedLocation = new Location.Builder(location).withName(
                 "RENAMED_TEST_LOCATION2").build();
-        LocationsDaoImpl locationsDao = new LocationsDaoImpl(getDslContext(getConnection(),
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(),
                 OFFICE_ID));
         try {
             locationsDao.storeLocation(location, false);
@@ -94,7 +94,7 @@ class LocationsDaoTest extends DaoTest {
 
     private void cleanUpRoutine() throws Exception {
         Location location = buildTestLocation();
-        LocationsDaoImpl locationsDao = new LocationsDaoImpl(getDslContext(getConnection(),
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(),
                 OFFICE_ID));
         locationsDao.deleteLocation(location.getName(), location.getOfficeId());
     }
@@ -119,7 +119,7 @@ class LocationsDaoTest extends DaoTest {
     void getLocationsGeoJson() throws SQLException, JsonProcessingException {
         DSLContext lrl = getDslContext(getConnection(), "LRL");
 
-        LocationsDao dao = new LocationsDaoImpl(lrl);
+        LocationsDao dao = LocationsDaoFactory.getLocationsDao(lrl);
         final String names = null;
 
         final String units = "EN";
@@ -137,7 +137,7 @@ class LocationsDaoTest extends DaoTest {
     @Test
     void getLocationsGeoJsonWithNames() throws SQLException, JsonProcessingException {
         DSLContext lrl = getDslContext(getConnection(), "LRL");
-        LocationsDao dao = new LocationsDaoImpl(lrl);
+        LocationsDao dao = LocationsDaoFactory.getLocationsDao(lrl);
         final String names = "Highbridge|Brookville";
         final String format = "geojson";
         final String units = "EN";

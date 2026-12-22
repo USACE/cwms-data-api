@@ -27,7 +27,8 @@ package cwms.cda.api;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dao.location.kind.TurbineDao;
 import cwms.cda.data.dto.Location;
@@ -324,7 +325,7 @@ final class TurbineControllerIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(turbine.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(turbine.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }
@@ -343,7 +344,7 @@ final class TurbineControllerIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(project.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(project.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }

@@ -224,7 +224,7 @@ final class StreamReachDaoTestIT extends DataApiTestIT {
             StreamReach retrievedReach = streamReachDao.retrieveStreamReach(office, streamId, newId, reach.getUpstreamNode().getStreamNode().getStationUnits());
             assertEquals(newId, retrievedReach.getId().getName());
             streamReachDao.deleteStreamReach(office, newId);
-            LocationsDaoImpl locationDao = new LocationsDaoImpl(getDslContext(c, OFFICE_ID));
+            LocationsDao locationDao = LocationsDaoFactory.getLocationsDao(getDslContext(c, OFFICE_ID));
             locationDao.deleteLocation(newId, OFFICE_ID);
         }, CwmsDataApiSetupCallback.getWebUser());
     }

@@ -30,7 +30,8 @@ import cwms.cda.api.DataApiTestIT;
 import cwms.cda.api.enums.Nation;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.LookupTypeDao;
 import cwms.cda.data.dao.project.ProjectDao;
 import cwms.cda.data.dto.CwmsId;
@@ -94,7 +95,7 @@ class WaterSupplyAccountingDaoIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> db = CwmsDataApiSetupCallback.getDatabaseLink();
         db.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl dao = new LocationsDaoImpl(ctx);
+            LocationsDao dao = LocationsDaoFactory.getLocationsDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             WaterContractDao contractDao = new WaterContractDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
@@ -119,7 +120,7 @@ class WaterSupplyAccountingDaoIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> db = CwmsDataApiSetupCallback.getDatabaseLink();
         db.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl dao = new LocationsDaoImpl(ctx);
+            LocationsDao dao = LocationsDaoFactory.getLocationsDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
             WaterContractDao contractDao = new WaterContractDao(ctx);

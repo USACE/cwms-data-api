@@ -115,6 +115,7 @@ dependencies {
 
     // https://mvnrepository.com/artifact/de.grundid.opendatalab/geojson-jackson
     implementation(libs.geojson.jackson)
+    implementation(libs.jts.io.common)
 
     implementation(libs.jackson.datatype.jdk8)
     
@@ -367,6 +368,12 @@ tasks.register('shadeCodegenLatest', com.github.jengelman.gradle.plugins.shadow.
     relocate 'usace.cwms.db.jooq.codegen', 'usace.cwms.db.jooq.codegen_latest'
 }
 tasks.compileJava.dependsOn(tasks.shadeCodegenLatest)
+
+// The shadow plugin is only applied for shadeCodegenLegacy/shadeCodegenLatest.
+// The default fat jar (and the distributions/scripts built from it) is not used
+// and exceeds the 65535 zip entry limit.
+tasks.matching { it.name in ['shadowJar', 'startShadowScripts', 'shadowDistZip', 'shadowDistTar'] }
+        .configureEach { enabled = false }
 
 
 

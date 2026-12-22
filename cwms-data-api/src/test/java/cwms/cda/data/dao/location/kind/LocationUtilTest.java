@@ -30,6 +30,10 @@ import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.LookupType;
 import cwms.cda.helpers.DTOMatch;
 import org.junit.jupiter.api.Test;
+import org.jooq.Geometry;
+import org.geojson.Point;
+import org.locationtech.jts.io.WKBWriter;
+import org.locationtech.jts.io.WKTReader;
 import usace.cwms.db.jooq.codegen.udt.records.LOCATION_OBJ_T;
 import usace.cwms.db.jooq.codegen.udt.records.LOCATION_REF_T;
 import usace.cwms.db.jooq.codegen.udt.records.LOOKUP_TYPE_OBJ_T;
@@ -39,6 +43,77 @@ import java.time.ZoneId;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class LocationUtilTest {
+
+    @Test
+    void geometryCollectionRoundTrip() throws Exception {
+        String wkt = "GEOMETRYCOLLECTION (POINT (1.123456789 2), LINESTRING (0 0, 3 4), "
+                + "POLYGON ((0 0, 4 0, 4 4, 0 0)), GEOMETRYCOLLECTION (POINT (5 6)))";
+        org.locationtech.jts.geom.Geometry expected = new WKTReader().read(wkt);
+        org.geojson.GeometryCollection collection = LocationUtil.toGeometryCollection(Geometry.valueOf(wkt));
+        org.locationtech.jts.geom.Geometry actual = new WKTReader().read(LocationUtil.toJooqGeometry(collection).data());
+        assertTrue(expected.equalsExact(actual));
+        String wkb = WKBWriter.toHex(new WKBWriter().write(expected));
+        assertTrue(expected.equalsExact(new WKTReader().read(
+                LocationUtil.toJooqGeometry(LocationUtil.toGeometryCollection(Geometry.valueOf(wkb))).data())));
+    }
+
+    @Test
+    void geometryCollectionEmptyAndNull() {
+        assertNull(LocationUtil.toGeometryCollection(null));
+        assertNull(LocationUtil.toJooqGeometry(null));
+        assertTrue(LocationUtil.toGeometryCollection(Geometry.valueOf("GEOMETRYCOLLECTION EMPTY"))
+                .getGeometries().isEmpty());
+    }
+
+    @Test
+    void geometryCollectionPreservesAltitude() throws Exception {
+        String wkt = "GEOMETRYCOLLECTION Z (POINT Z (1 2 3))";
+        org.locationtech.jts.geom.Geometry expected = new WKTReader().read(wkt);
+        org.locationtech.jts.geom.Geometry actual = new WKTReader().read(LocationUtil.toJooqGeometry(
+                LocationUtil.toGeometryCollection(Geometry.valueOf(wkt))).data());
+        assertEquals(expected.getCoordinate().getZ(), actual.getCoordinate().getZ());
+    }
+
+    @Test
+    void geometryCollectionRejectsInvalidInput() {
+        assertThrows(IllegalArgumentException.class,
+                () -> LocationUtil.toGeometryCollection(Geometry.valueOf("not geometry")));
+        assertThrows(IllegalArgumentException.class,
+                () -> LocationUtil.toGeometryCollection(Geometry.valueOf("POINT (1 2)")));
+    }
+
+    @Test
+    void fromGeoJsonReturnsGeometryCollection() {
+        String json = "{\"type\":\"GeometryCollection\",\"geometries\":["
+                + "{\"type\":\"Point\",\"coordinates\":[1.0,2.0]}]}";
+
+        org.geojson.GeometryCollection collection = LocationUtil.fromGeoJson(json);
+
+        assertEquals(1, collection.getGeometries().size());
+        assertInstanceOf(Point.class, collection.getGeometries().get(0));
+    }
+
+    @Test
+    void fromGeoJsonWrapsSingleGeometry() {
+        org.geojson.GeometryCollection collection = LocationUtil.fromGeoJson(
+                "{\"type\":\"Point\",\"coordinates\":[1.0,2.0]}");
+
+        assertEquals(1, collection.getGeometries().size());
+        assertInstanceOf(Point.class, collection.getGeometries().get(0));
+    }
+
+    @Test
+    void fromGeoJsonHandlesNullAndBlank() {
+        assertNull(LocationUtil.fromGeoJson(null));
+        assertNull(LocationUtil.fromGeoJson(" \t"));
+    }
+
+    @Test
+    void fromGeoJsonRejectsInvalidJsonAndNonGeometry() {
+        assertThrows(IllegalArgumentException.class, () -> LocationUtil.fromGeoJson("not json"));
+        assertThrows(IllegalArgumentException.class, () -> LocationUtil.fromGeoJson(
+                "{\"type\":\"Feature\",\"geometry\":null,\"properties\":{}}"));
+    }
 
     @Test
     void testLocationObjConversion() {

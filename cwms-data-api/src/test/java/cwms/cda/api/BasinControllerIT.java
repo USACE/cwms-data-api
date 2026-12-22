@@ -26,7 +26,8 @@ package cwms.cda.api;
 
 import cwms.cda.api.enums.Nation;
 import cwms.cda.data.dao.DeleteRule;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.basin.BasinDao;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.CwmsId;
@@ -103,7 +104,7 @@ class BasinControllerIT extends DataApiTestIT
 		databaseLink.connection(c -> {
 			DSLContext ctx = getDslContext(c, OFFICE);
 			BasinDao basinDao = new BasinDao(ctx);
-			LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+   LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
 			Location loc = new Location.Builder(BASIN.getBasinId().getOfficeId(), BASIN.getBasinId().getName())
 					.withStateInitial("CA")
 					.withNation(Nation.US)
@@ -148,7 +149,7 @@ class BasinControllerIT extends DataApiTestIT
 		CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
 		databaseLink.connection(c -> {
 			DSLContext ctx = getDslContext(c, OFFICE);
-			LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+   LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
 			BasinDao basinDao = new BasinDao(ctx);
 			locationsDao.deleteLocation(BASIN.getBasinId().getName(), OFFICE, true);
 			basinDao.deleteBasin(BASIN_CONNECT.getBasinId(), DeleteRule.DELETE_ALL);
