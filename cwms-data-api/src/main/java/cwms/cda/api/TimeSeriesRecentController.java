@@ -133,7 +133,9 @@ public class TimeSeriesRecentController implements Handler {
             path = "/timeseries/recent",
             description = "Returns CWMS Timeseries Groups Data. NOTE: as groups may be defined with restricted time series"
                         + "for internal use, instead of the whole request returning a 403 error the restricted data is"
-                        + "instead silently removed so that rest of the group may be retrieved.",
+                        + "instead silently removed so that rest of the group may be retrieved."
+                        + "<a href=\"https://cwms-data-api.readthedocs.io/latest/endpoints/timeSeries_endpoints/timeSeries-recent.html\" "
+                        + "target=\"_blank\">Documentation</a>",
             headers = {@OpenApiParam (name = CwmsDataApi.IS_NEW_LRTS, description = CwmsDataApi.LRTS_DESCRIPTION)},
             tags = TimeSeriesController.TAG,
             security = @OpenApiSecurity(name = OpenApiSchemeProcessor.ANONYMOUS_ALLOWED),
