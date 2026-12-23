@@ -67,6 +67,9 @@ public final class TimeSeriesProfileController extends TimeSeriesProfileBase imp
     }
 
     @OpenApi(
+        description = "Returns CWMS Time Series Groups Data"
+            + "<a href=\"https://cwms-data-api.readthedocs.io/latest/endpoints/timeSeries_endpoints/timeSeries-profile-byID.html\" "
+            + "target=\"_blank\">Documentation</a>",
         queryParams = {
             @OpenApiParam(name = OFFICE, required = true,
                 description = "The office ID associated with the time series profile"),

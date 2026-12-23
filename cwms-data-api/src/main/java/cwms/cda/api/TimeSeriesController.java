@@ -70,7 +70,6 @@ import org.apache.http.client.utils.URLEncodedUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
-import org.jooq.impl.DSL;
 
 public class TimeSeriesController implements CrudHandler {
     private static final FluentLogger logger = FluentLogger.forEnclosingClass();
@@ -337,6 +336,10 @@ public class TimeSeriesController implements CrudHandler {
     }
 
     @OpenApi(
+            description = "<a href=\"https://cwms-data-api.readthedocs.io/latest/endpoints/timeSeries_endpoints/timeSeries.html\" "
+                + "target=\"_blank\">Endpoint Documentation</a>"
+                + "<a href=\"https://cwms-data-api.readthedocs.io/latest/parameters/timeSeries_params/allTSParameters.html\" "
+                + "target=\"_blank\">Parameter Documentation</a>",
             queryParams = {
                 @OpenApiParam(name = NAME, required = true, description = "Specifies the "
                         + "name of the time series whose data is to be included in the "
