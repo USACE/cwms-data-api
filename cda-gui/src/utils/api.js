@@ -5,9 +5,10 @@ import {
   Configuration,
   LocationsApi,
 } from "cwmsjs";
+import { getBasePath } from "./base";
 
 const config_v2 = new Configuration({
-  basePath: import.meta.env.VITE_CDA_API_ROOT,
+  basePath: getBasePath(),
   headers: {
     accept: "application/json;version=2",
   },

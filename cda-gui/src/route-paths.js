@@ -13,6 +13,10 @@ export const routePaths = [
     sitemapPath: "swagger-ui",
   },
   {
+    id: "swagger-schema",
+    path: "swagger-docs",
+  },
+  {
     id: "data-query",
     path: "data-query",
     sitemapPath: "data-query",

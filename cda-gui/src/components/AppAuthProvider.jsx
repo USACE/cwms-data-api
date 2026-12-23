@@ -118,10 +118,10 @@ export default function AppAuthProvider({ children }) {
       </div>
     );
   }
-
+  const cdaUrl = getBasePath();
   return (
     <AuthConfigurationContext.Provider value={{ error: state.error }}>
-      <AuthProvider method={state.method} cdaUrl={import.meta.env.VITE_CDA_API_ROOT}>
+      <AuthProvider method={state.method} cdaUrl={cdaUrl}>
         {children}
       </AuthProvider>
     </AuthConfigurationContext.Provider>
