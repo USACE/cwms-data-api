@@ -30,19 +30,20 @@ public class RangeParser {
      * and -1*end is returned as the end of the range.    bytes=-50 will result in [-1,50]
      *
      * @param header the HTTP Range header this should start with "bytes=" if it is null or empty an empty list is returned
+     * @param sanitizer required as we are processing user input.
      * @return a list of long[2] holding the ranges
      */
     public static List<long[]> parse(String header) {
         if (header == null || header.isEmpty() ) {
             return Collections.emptyList();
         } else if ( !header.startsWith("bytes=")){
-            throw new IllegalArgumentException("Invalid Range header: " + header);
+            throw new IllegalArgumentException("Invalid Range header.");
         }
 
         String rangePart = header.substring(6);
         List<long[]> retval = parseRanges(rangePart);
         if( retval.isEmpty() ){
-            throw new IllegalArgumentException("Invalid Range header: " + header);
+            throw new IllegalArgumentException("Invalid Range header.");
         }
         return retval;
     }
@@ -59,7 +60,7 @@ public class RangeParser {
 
     public static @NotNull List<long[]> parseRanges(String rangePart) {
         if( rangePart == null || rangePart.isEmpty() ){
-            throw new IllegalArgumentException("Invalid range specified: " + rangePart);
+            throw new IllegalArgumentException("Invalid range specified.");
         }
         String[] parts = rangePart.split(",");
         List<long[]> ranges = new ArrayList<>();
@@ -72,7 +73,10 @@ public class RangeParser {
 
                 long s = start.isEmpty() ? -1 : Long.parseLong(start);
                 long e = end.isEmpty() ? -1 : Long.parseLong(end);
-
+                if (s == -1 && e == -1)
+                {
+                    throw new IllegalArgumentException("Invalid range specified.");
+                }
                 ranges.add(new long[]{s, e});
             }
         }
@@ -83,6 +87,8 @@ public class RangeParser {
      * The parse() method in this class can return -1 for unspecified values or when suffix ranges are supplied.
      * This method interprets the negative values in regard to the totalSize and returns inclusive indices of the
      * requested range.
+     * 
+     * Sanitizer not required, all inputs are primitives
      * @param inputs the array of start and end byte positions
      * @param totalBytes the total number of bytes in the file
      * @return a long array with the start and end byte positions, these are inclusive.  [0,0] means return the first byte
@@ -99,7 +105,10 @@ public class RangeParser {
 
         if(start == -1L){
             // its a suffix request.
-            start = totalBytes - end;
+            if (end <= 0 || totalBytes <= 0) {
+                throw new IllegalArgumentException("Invalid range specified: " + Arrays.toString(inputs));
+            }
+            start = Math.max(0, totalBytes - end);
             end = totalBytes - 1;
         } else {
             if (start < 0 ) {

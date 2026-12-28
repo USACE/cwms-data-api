@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.apache.catalina.Manager;
 import org.apache.commons.io.IOUtils;
+import org.apache.tomcat.jdbc.pool.DataSource;
 
 import mil.army.usace.hec.test.database.CwmsDatabaseContainer;
 import mil.army.usace.hec.test.database.CwmsDatabaseContainers;
@@ -340,6 +341,15 @@ public class CwmsDataApiSetupCallback implements BeforeAllCallback,AfterAllCallb
 
     public static SingleSignOnWrapper getSsoValve() {
         return cdaInstance.getSsoValve();
+    }
+
+    public static int getMaxConnections() throws SQLException {
+
+       return ((DataSource)cdaInstance.getDataSource()).getMaxActive();
+    }
+
+    public static void setMaxConnections(int size) throws SQLException {
+        ((DataSource)cdaInstance.getDataSource()).setMaxActive(size);
     }
 
     public static String getWebUser() {

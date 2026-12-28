@@ -1,12 +1,20 @@
 package cwms.cda.api;
 
 import org.junit.jupiter.api.Test;
+import org.owasp.html.HtmlPolicyBuilder;
+import org.owasp.html.PolicyFactory;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RangeParserTest {
+
+    @Test
+    void testVarious() {
+        assertTrue(RangeParser.parse(null).isEmpty());
+        assertTrue(RangeParser.parse("").isEmpty());
+    }
 
     @Test
     void testResume() {
@@ -123,7 +131,23 @@ class RangeParserTest {
         assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{100L, 200L}, 100));
         assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{200L, 100L}, 100));
         assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{100L, 100L}, 100));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{99999999, -1L}, 100));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{-1L, -1L}, 100));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.parse("bytes=-"));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.parseRanges(null));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.parseRanges(""));
 
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(null, 0));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{1L}, 0));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{-1L, 10L}, 0));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{-5L, 10L}, 5));
     }
 
+    @Test
+    void testFirstRanges() {
+        assertNull(RangeParser.parseFirstRange(null));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.parseFirstRange("bytes=a-b"));
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.parseFirstRange("bits=1-3000"));
+        assertArrayEquals(new long[]{0L,10L}, RangeParser.parseFirstRange("bytes=0-10,11-20,300-500"));
+    }
 }

@@ -2,6 +2,10 @@ package fixtures;
 
 import java.io.File;
 
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
+
 import org.apache.catalina.Container;
 import org.apache.catalina.Engine;
 import org.apache.catalina.Host;
@@ -13,6 +17,7 @@ import org.apache.catalina.core.StandardContext;
 import org.apache.catalina.startup.ExpandWar;
 import org.apache.catalina.startup.HostConfig;
 import org.apache.catalina.startup.Tomcat;
+import org.junit.platform.commons.PreconditionViolationException;
 
 import com.google.common.flogger.FluentLogger;
 
@@ -30,6 +35,7 @@ public class TomcatServer {
     private Tomcat tomcatInstance = null;
     private Manager sessionManager = null;
     private SingleSignOnWrapper ssoValve = new SingleSignOnWrapper();
+    private DataSource dataSource = null;
     /**
      * Setups the baseline for tomcat to run.
      * @param baseDir set to the CATALINA_BASE directory the build has setup
@@ -46,9 +52,9 @@ public class TomcatServer {
     ) throws Exception {
         System.setProperty("org.apache.tomcat.util.buf.UDecoder.ALLOW_ENCODED_SLASH", "true");
         tomcatInstance = new Tomcat();
+        tomcatInstance.enableNaming();
         tomcatInstance.setBaseDir(baseDir);
         Host host = tomcatInstance.getHost();
-
 
         host.setAppBase("webapps");
         new File(tomcatInstance.getServer().getCatalinaBase(),"temp").mkdirs();
@@ -58,7 +64,7 @@ public class TomcatServer {
         connector.setSecure(true);
         connector.setScheme("https");
         tomcatInstance.setSilent(false);
-        tomcatInstance.enableNaming();
+
         Engine engine = tomcatInstance.getEngine();
         logger.atFinest().log("Got engine " + engine.getDefaultHost());
 
@@ -91,6 +97,13 @@ public class TomcatServer {
         return this.ssoValve;
     }
 
+    public DataSource getDataSource() {
+        if (dataSource == null) {
+            throw new PreconditionViolationException("Data Source is not available.");
+        }
+        return dataSource;
+    }
+
     /**
      * Starts the instance of tomcat and returns when it's ready.
      * @throws LifecycleException any error in the startup sequence
@@ -108,6 +121,12 @@ public class TomcatServer {
                     logger.atFinest().log("--> Container: " + c2.getName());
                 }
             }
+        }
+        ctx = (StandardContext)tomcatInstance.getHost().findChild("/cwms-data");
+        try {
+            this.dataSource = (DataSource)ctx.getNamingContextListener().getEnvContext().lookup("jdbc/CWMS3");
+        } catch (NamingException ex) {
+            throw new PreconditionViolationException("Could not lookup data source", ex);
         }
         logger.atInfo().log("Tomcat listening at http://localhost:" + tomcatInstance.getConnector().getPort());
     }

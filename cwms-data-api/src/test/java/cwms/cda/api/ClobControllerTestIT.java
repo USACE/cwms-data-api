@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 @Tag("integration")
@@ -348,6 +349,34 @@ public class ClobControllerTestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_BAD_REQUEST))
             .body("message", containsString("One or more provided values exceeds the maximum length for the parameter."));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        ", 200",
+        "bytes=0-3, 206",
+        "bytes=-5, 206",        
+        "99999999-, 400",
+        "-,400",
+    })
+    void TestRange(String range, int code) {
+        var req = given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(Formats.PLAIN)
+            .queryParam("office", "CWMS")
+            .queryParam("clob-id", "/STANDARD TEXT/A")
+            .header("X-Test", "space\r\n");
+        if (range != null && !range.isBlank()) {
+            req.header("Range", range);
+        }
+        req.when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/clobs/ignored")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(code));
     }
 
 
