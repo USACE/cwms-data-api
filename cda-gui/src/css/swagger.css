@@ -14,3 +14,7 @@ body {
   margin: 0;
   background: #fafafa;
 }
+
+.swagger-ui .renderedMarkdown a[href] {
+  text-decoration-line: underline;
+}
