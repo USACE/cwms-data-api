@@ -52,6 +52,7 @@ import cwms.cda.openapi.OpenApiSchemeProcessor;
 import hec.data.level.JDomLocationLevelRef;
 import io.javalin.validation.Validator;
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
@@ -60,12 +61,17 @@ import io.javalin.openapi.OpenApiSecurity;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.concurrent.Semaphore;
+
 import jakarta.servlet.http.HttpServletResponse;
 import mil.army.usace.hec.metadata.Interval;
 import mil.army.usace.hec.metadata.IntervalFactory;
 import org.jooq.DSLContext;
 
 public class LevelsAsTimeSeriesController extends BaseHandler {
+    // each request holds its whole result in memory
+    // NOTE need to make this configurable at some time.
+    private static final Semaphore READS = new Semaphore(8);
 
     public LevelsAsTimeSeriesController(MetricRegistry metrics) {
         super(metrics);
@@ -127,6 +133,11 @@ public class LevelsAsTimeSeriesController extends BaseHandler {
     )
     public void handle(Context ctx) {
         logUnusedPathParameter(ctx, LEVEL_ID, "Body contains required information");
+        if (!READS.tryAcquire()) {
+            // Not a server error, but "429" implies the user made too many requests when this is just "too many requests."
+            ctx.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "5");
+            return;
+        }
         try (final Timer.Context timeContext = markAndTime("getLevelAsTimeSeries")) {
             DSLContext dsl = getDslContext(ctx);
             Validator<String> pathParam = ctx.pathParamAsClass(LEVEL_ID, String.class);
@@ -156,6 +167,8 @@ public class LevelsAsTimeSeriesController extends BaseHandler {
             TimeSeries timeSeries = levelsDao.retrieveLocationLevelAsTimeSeries(levelRef, beginZdt.toInstant(), endZdt.toInstant(), interval, units);
             ctx.json(timeSeries);
             ctx.status(HttpServletResponse.SC_OK);
+        } finally {
+                READS.release();
         }
     }
 }

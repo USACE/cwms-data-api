@@ -10,6 +10,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.apache.commons.io.IOUtils;
 import org.eclipse.jetty.session.DefaultSessionCache;
 import org.eclipse.jetty.session.NullSessionDataStore;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
 import com.google.common.flogger.FluentLogger;
+import com.zaxxer.hikari.HikariDataSource;
 
 import cwms.cda.CwmsDataApi;
 import cwms.cda.data.dao.Dao;
@@ -50,6 +53,7 @@ public class CwmsDataApiSetupCallback implements BeforeAllCallback,AfterAllCallb
     private static final FluentLogger logger = FluentLogger.forEnclosingClass();
 
     private static CwmsDataApi cdaInstance;
+    private static DataSource dataSource;
     private static CwmsDatabaseContainer<?> cwmsDb;
     private static TestSessionHandler sessionHandler;
 
@@ -172,11 +176,11 @@ public class CwmsDataApiSetupCallback implements BeforeAllCallback,AfterAllCallb
             cache.setSessionDataStore(new NullSessionDataStore());
             sessionHandler.setSessionCache(cache);
             sessionHandler.setSessionCookie("JSESSIONIDSSO");
-
+            dataSource = CwmsDataApi.buildDataSource();
             cdaInstance = CwmsDataApi.builder()
                                      .withPort(0)
                                      .withContext("/cwms-data")
-                                     .withDataSource(CwmsDataApi.buildDataSource())
+                                     .withDataSource(dataSource)
                                      .withSessionManager(sessionHandler)
                                      .build();
             cdaInstance.start();
@@ -339,6 +343,14 @@ public class CwmsDataApiSetupCallback implements BeforeAllCallback,AfterAllCallb
 
     public static TestSessionHandler getTestSessionManager() {
         return sessionHandler;
+    }
+
+    public static int getMaxConnections() throws SQLException {
+        return dataSource.unwrap(HikariDataSource.class).getMaximumPoolSize();
+    }
+
+    public static void setMaxConnections(int size) throws SQLException {
+        dataSource.unwrap(HikariDataSource.class).setMaximumPoolSize(size);
     }
 
     public static String getWebUser() {

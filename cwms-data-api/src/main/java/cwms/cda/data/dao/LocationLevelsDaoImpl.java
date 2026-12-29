@@ -148,6 +148,9 @@ public class LocationLevelsDaoImpl extends JooqDao<LocationLevel> implements Loc
     private static final String ALIASED_LOCATION_LEVEL_ID = TABLE_ALIAS1 + ".LOCATION_LEVEL_ID";
     private static final String ALIASED_OFFICE_ID = TABLE_ALIAS1 + ".OFFICE_ID";
 
+    // about 69 days of 1-minute values, or 11 years of hourly values
+    private static final int MAX_LEVEL_TIMES = 100_000;
+
     static {
         buildLocationLevelSelectFieldsNewView();
         buildAliasedLocationLevelSelectFieldsNewView();
@@ -1337,6 +1340,10 @@ public class LocationLevelsDaoImpl extends JooqDao<LocationLevel> implements Loc
         try {
             Instant time = start;
             while (time.isBefore(end) || time.equals(end)) {
+                if (retVal.size() >= MAX_LEVEL_TIMES) {
+                    throw new IllegalArgumentException("The time window holds more than " + MAX_LEVEL_TIMES
+                            + " intervals. Use a shorter window or a longer interval.");
+                }
                 retVal.add(new ZTSV_TYPE(Timestamp.from(time), null, null));
                 time = iterateInterval.getNextIntervalTime(time, locationTimeZone);
             }

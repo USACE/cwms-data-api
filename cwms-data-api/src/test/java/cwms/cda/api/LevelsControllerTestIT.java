@@ -48,6 +48,7 @@ import static org.hamcrest.Matchers.isOneOf;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -91,6 +92,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+
 import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigInteger;
 import java.sql.Timestamp;
@@ -103,11 +108,13 @@ import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("integration")
+@Isolated // one of the tests in this case abuses the data source to test something in parallel.
 public class LevelsControllerTestIT extends DataApiTestIT {
 
     public static final String OFFICE = "SPK";
@@ -2687,5 +2694,88 @@ public class LevelsControllerTestIT extends DataApiTestIT {
                 dao.storeLocationLevel(level);
             }
         });
+    }
+
+    /**
+     * NOTE: this test is a bit... much, however parallell execution was required to trigger the limit.
+     * Other tests that need similar behavior can do the same thing; though we should probably make some form
+     * of wrapper/AutoClosable resource for resetting the state.
+     * @throws Exception
+     */
+    @Test
+    void testRequestLimit() throws Exception {
+        createLocation("level_as_timeseries", true, OFFICE);
+        String levelId = "level_as_timeseries.Flow.Ave.1Day.Regulating";
+        ZonedDateTime time = ZonedDateTime.of(2023, 6, 1, 0, 0, 0, 0, ZoneId.of("America/Los_Angeles"));
+        int effectiveDateCount = 10;
+        NavigableMap<Instant, LocationLevel> levels = new TreeMap<>();
+        for (int i = 0; i < effectiveDateCount; i++) {
+            LocationLevel level = new ConstantLocationLevel.Builder(levelId, time.plusDays(i).toInstant())
+                    .withOfficeId(OFFICE)
+                    .withLevelUnitsId("cfs")
+                    .withConstantValue((double) i)
+                    .build();
+            levelList.add(level);
+            levels.put(level.getLevelDate(), level);
+            CwmsDataApiSetupCallback.getDatabaseLink().connection(c -> {
+                DSLContext dsl = dslContext(c, OFFICE);
+                LocationLevelsDaoImpl dao = new LocationLevelsDaoImpl(dsl);
+                dao.storeLocationLevel(level);
+            });
+        }
+
+        int originalDsSize = CwmsDataApiSetupCallback.getMaxConnections();
+        final int threadCount = 10; // LevelsAsTimeSeriesController sets a max of 8 at time of writing
+        try {
+            var executor = Executors.newFixedThreadPool(threadCount);
+            var futures = new ArrayList<CompletableFuture<Response>>();
+            var start = new CountDownLatch(1);
+
+            for (int i = 0; i < threadCount; i++) { // submit more than needed to make sure some actually happen in parallel.
+                futures.add(CompletableFuture.supplyAsync(() -> levelTsRequest(time, effectiveDateCount, levelId, start), executor));
+            }
+            start.countDown();
+
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0])).join();
+
+            boolean atLeastOne503 = false;
+            for (var future: futures) {
+                var response = future.getNow(null);
+                assertNotNull(response);
+                if (response.statusCode() == 503) {
+                    atLeastOne503 = true;
+                }
+
+            }
+            assertTrue(atLeastOne503, "Safety valve was not triggered.");
+        } finally {
+            CwmsDataApiSetupCallback.setMaxConnections(originalDsSize);
+        }
+    }
+
+    private static Response levelTsRequest(ZonedDateTime time, int effectiveDateCount, String levelId, CountDownLatch start)
+    {
+        try {
+            start.await();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(ex);
+        }
+        return given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .accept(Formats.JSONV2)
+            .contentType(Formats.JSONV2)
+            .queryParam(Controllers.OFFICE, OFFICE)
+            .queryParam(BEGIN, time.toInstant().toString())
+            .queryParam(END, time.plusDays(effectiveDateCount).toInstant().toString())
+            .queryParam(INTERVAL, "1Hour")
+            .queryParam(UNIT, "cfs")
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get("/levels/" + levelId + "/timeseries/")
+        .then()
+        .extract()
+            .response();
     }
 }
