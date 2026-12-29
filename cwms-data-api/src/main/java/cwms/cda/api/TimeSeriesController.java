@@ -641,7 +641,7 @@ public class TimeSeriesController implements CrudHandler {
         );
     }
 
-    static RuntimeException unwrapExecutionException(java.util.concurrent.ExecutionException ex) {
+    public static RuntimeException unwrapExecutionException(java.util.concurrent.ExecutionException ex) {
         Throwable cause = ex.getCause();
         if (cause instanceof RuntimeException) {
             // CDA ApplicationException extends RuntimeException.

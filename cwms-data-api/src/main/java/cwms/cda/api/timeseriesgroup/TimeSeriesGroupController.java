@@ -42,6 +42,7 @@ import static cwms.cda.api.Controllers.TIMESERIES_GROUP_LIKE;
 import static cwms.cda.api.Controllers.UPDATE;
 import static cwms.cda.api.Controllers.queryParamAsClass;
 import static cwms.cda.api.Controllers.requiredParam;
+import static cwms.cda.api.TimeSeriesController.unwrapExecutionException;
 
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
@@ -61,6 +62,9 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
 import javax.servlet.http.HttpServletResponse;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
@@ -92,8 +96,28 @@ public abstract class TimeSeriesGroupController extends BaseCrudHandler {
             String tsGroupLike = queryParamAsClass(ctx, new String[]{TIMESERIES_GROUP_LIKE},
                     String.class, null, getMetrics(), name(getClass().getName(), GET_ALL));
 
-            List<TimeSeriesGroup> grps = dao.getTimeSeriesGroups(tsOffice, groupOffice, categoryOffice,
-                    includeAssigned, tsCategoryLike, tsGroupLike);
+            // Execute DAO call with a timeout so we can return a clearer message instead of a generic 500
+            int apiTimeoutMs = Integer.getInteger("cwms.cda.api.apiTimeoutMs", 25000);
+            CompletableFuture<List<TimeSeriesGroup>> daoFuture = CompletableFuture.supplyAsync(
+                    () -> dao.getTimeSeriesGroups(tsOffice, groupOffice, categoryOffice,
+                includeAssigned, tsCategoryLike, tsGroupLike));
+            List<TimeSeriesGroup> grps = null;
+            try {
+                grps = daoFuture.get(apiTimeoutMs, TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException ex) {
+                daoFuture.cancel(true);
+                cwms.cda.api.errors.CdaError re = new cwms.cda.api.errors.CdaError("Request is taking too long; try limiting by office");
+                ctx.status(HttpServletResponse.SC_REQUEST_TIMEOUT);
+                ctx.json(re);
+                return;
+            } catch (InterruptedException ex) {
+                daoFuture.cancel(true);
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(ex);
+            } catch (java.util.concurrent.ExecutionException ex) {
+                throw unwrapExecutionException(ex);
+            }
+
             if (grps.isEmpty()) {
                 CdaError re = new CdaError("No data found for The provided office");
                 logger.atInfo().log("%s for request %s", re, ctx.fullUrl());
