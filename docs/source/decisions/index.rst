@@ -54,4 +54,10 @@ Some decisions may also be a proposal and marked appropriately.
     Data Event Message Formats - Turbines <./0027-data-event-formats-turbines.rst>
     Data Event Message Formats - Pumps <./0028-data-event-formats-pumps.rst>
 
+    Scope the Composite Time Series Pilot <./0029-initial-composite-time-series.rst>
+    Identify and Protect Composite Time Series <./0030-composite-time-series-identity.rst>
+    Store Composite Time Series Definitions <./0031-composite-time-series-storage.rst>
+    Define Composite Time Series Members <./0032-composite-time-series-members.rst>
+    Designate Authoritative Composite Time Series <./0033-authoritative-composite-time-series.rst>
+
     ADR Template <./adr-template.rst>
