@@ -526,7 +526,7 @@ public final class ApiServletRouteConfiguration {
     }
 
     private static void addAccountingHandlers(String path, RouteRole[] requiredRoles, MetricRegistry metrics) {
-        get(path, new AccountingCatalogController(metrics));
+        get(path, new AccountingCatalogController(metrics), requiredRoles);
         post(path, new AccountingCreateController(metrics), requiredRoles);
     }
 
