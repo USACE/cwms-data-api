@@ -17,7 +17,8 @@ timestamp, and an ``end`` timestamp that can be null.
 
 * Each source must exist in the composite's office and match its base and
   subparameter. Source intervals, offsets, parameter types, and durations
-  may differ. A source cannot itself be a composite.
+  may differ. A source cannot itself be a composite.  The mechanism to enforce this restriction
+  will depend on other ADR decisions.
 * Windows include ``start`` and exclude ``end``. Starts must be distinct.
   An explicit end must be later than its start, and windows must not overlap.
 * A null end uses the next member's start. A null end on the final member
@@ -96,7 +97,7 @@ separate member window assigns it again.
 Decision Status
 ===============
 
-Proposed. Implementation pending.
+Proposed.
 
 References
 ==========

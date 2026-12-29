@@ -12,6 +12,15 @@ composite time series.
 Opinions
 ========
 
+There are at least three options for identifying a composite time series:
+1) Use the ts_kind field in the time series specification table.
+2) Use a canonical definition row in the AT_CLOB table.
+3) Use a dedicated composite specification row in a new table.
+
+All three of those options would be compatible with composite time series having a ts_code like other time series and also
+allow composite time series to use ts_id like other time series (meaning that they don't have to have a special
+"type" or marker in any of the ts_id parts.
+
 Kind on the time series specification
 -------------------------------------
 

@@ -12,6 +12,10 @@ and which integrity checks the database can enforce.
 Opinions
 ========
 
+Two options are under consideration for storing composite time series definitions:
+1) Store each definition as a JSON document in the existing CLOB table.
+2) Store definitions in dedicated relational tables.
+
 JSON document in ``AT_CLOB``
 ---------------------------
 

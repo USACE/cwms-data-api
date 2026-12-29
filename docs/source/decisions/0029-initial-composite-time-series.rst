@@ -17,7 +17,7 @@ Start with a pilot for irregular composites. The pilot succeeds when:
 * A client can list composites in the CDA time series catalog and retrieve
   one by office and TSID using paged ``GET /timeseries``.
 * The database rejects direct writes of values to a composite.
-* Current CDA performance is not significantly affected.
+* Current CDA performance is not significantly affected (read or write).
 
 Separate ADRs will address authoritative designation, how CWMS identifies
 a composite, where definitions are stored, and how member rules determine
@@ -30,7 +30,7 @@ to identify the operational requirements.
 Decision Status
 ===============
 
-Proposed. Implementation pending. Upon acceptance, this ADR supersedes
+Proposed. Upon acceptance, this ADR supersedes
 the pilot scope in ADR 0020.
 
 References
