@@ -320,6 +320,7 @@ public final class ApiServletRouteConfiguration {
                 new cwms.cda.api.MeasurementController(metrics), requiredRoles,5, TimeUnit.MINUTES);
         cdaCrudCache(format("/published/{%s}", LOCATION_ID),
                 new PublishedController(metrics), requiredRoles,5, TimeUnit.MINUTES);
+        addRateLimit("/published", requiredRoles, cdaAccessManager);
         cdaCrudCache("/blobs/{blob-id}",
                 new BlobController(metrics), requiredRoles,5, TimeUnit.MINUTES);
         cdaCrudCache("/clobs/{clob-id}",
@@ -493,6 +494,7 @@ public final class ApiServletRouteConfiguration {
         addRateLimit(reverseRateTs, requiredRoles, cdaAccessManager);
         addRateLimit(reverseRateValues, requiredRoles, cdaAccessManager);
         addRateLimit(rateValues, requiredRoles, cdaAccessManager);
+        addRateLimit("/ratings/effective-dates", requiredRoles, cdaAccessManager);
     }
 
     /**

@@ -72,7 +72,7 @@ public final class ExceptionTraceSupport {
         if (attributePrincipal != null) {
             return Optional.of(attributePrincipal);
         }
-        DataApiPrincipal sessionPrincipal = ctx.sessionAttribute(IdentityProvider.PRINCIPAL_KEY);
+        DataApiPrincipal sessionPrincipal = ctx.attribute(IdentityProvider.PRINCIPAL_KEY);
         return Optional.ofNullable(sessionPrincipal);
     }
 

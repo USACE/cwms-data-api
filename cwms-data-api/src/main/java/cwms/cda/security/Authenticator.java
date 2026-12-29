@@ -38,7 +38,7 @@ public final class Authenticator implements Handler {
         for (IdentityProvider provider: providers) {
             if (provider.canAuth(ctx)) {
                 Principal p = provider.authenticate(ctx);
-                ctx.sessionAttribute(IdentityProvider.PRINCIPAL_KEY, p);
+                ctx.attribute(IdentityProvider.PRINCIPAL_KEY, p);
                 return;
             }
         }

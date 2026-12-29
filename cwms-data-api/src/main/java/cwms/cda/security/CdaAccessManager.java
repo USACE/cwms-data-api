@@ -44,32 +44,14 @@ public final class CdaAccessManager implements AccessManager {
     }
 
     private void checkRateLimit(Context ctx) {
-        String path = ctx.endpointHandlerPath();
-        RouteRole[] routeRoles = rateLimitedPaths.get(path);
-        if (routeRoles != null && routeRoles.length != 0) {
-            try {
-                NaiveRateLimit.requestPerTimeUnit(ctx, REQUEST_LIMIT, REQUEST_LIMIT_UNIT);
-            } catch (HttpResponseException ex) {
-                try {
-                    DataApiPrincipal principal = getApiPrincipal(ctx);
-                    Set<RouteRole> roles = new HashSet<>(Arrays.asList(routeRoles));
-                    if (customAuthorizers.containsKey(path)) {
-                        AuthDao.isAuthorized(ctx, principal, roles, customAuthorizers.get(path));
-                    } else {
-                        AuthDao.isAuthorized(ctx, principal, roles);
-                    }
-                } catch (CwmsAuthException e) {
-                    // If user is unauthorized, rethrow the rate limit exception
-                    logger.atFinest().log("Unauthorized access to rate limited path: %s", path, e);
-                    throw new HttpResponseException(ex.getStatus(), "Rate limit exceeded. "
-                        + "Please try again later or contact an administrator if you believe this is an error.");
-                }
-            }
+        DataApiPrincipal principal = getApiPrincipal(ctx);
+        if (principal == null) {
+            NaiveRateLimit.requestPerTimeUnit(ctx, REQUEST_LIMIT, REQUEST_LIMIT_UNIT);
         }
     }
 
     private DataApiPrincipal getApiPrincipal(Context ctx) {
-        return ctx.sessionAttribute(IdentityProvider.PRINCIPAL_KEY);
+        return ctx.attribute(IdentityProvider.PRINCIPAL_KEY);
     }
 
     private void prepareContext(Context ctx, DataApiPrincipal p) {
