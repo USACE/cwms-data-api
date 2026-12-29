@@ -86,7 +86,7 @@ public abstract class TimeSeriesGroupController extends BaseCrudHandler {
             String categoryOffice = ctx.queryParam(CATEGORY_OFFICE_ID);
 
             boolean includeAssigned = queryParamAsClass(ctx, new String[]{INCLUDE_ASSIGNED},
-                    Boolean.class, true, getMetrics(), name(getClass().getName(), GET_ALL));
+                    Boolean.class, false, getMetrics(), name(getClass().getName(), GET_ALL));
             String tsCategoryLike = queryParamAsClass(ctx, new String[]{TIMESERIES_CATEGORY_LIKE},
                     String.class, null, getMetrics(), name(getClass().getName(), GET_ALL));
             String tsGroupLike = queryParamAsClass(ctx, new String[]{TIMESERIES_GROUP_LIKE},

@@ -96,7 +96,7 @@ public final class TimeSeriesGroupControllerV2 extends TimeSeriesGroupController
                         + "Not to be confused with the path parameter of the same name, which specifies the "
                         + "owning office of the group(s) themselves."),
                 @OpenApiParam(name = INCLUDE_ASSIGNED, type = Boolean.class, description = "Include"
-                        + " the assigned timeseries in the returned timeseries groups. (default: true)"),
+                        + " the assigned timeseries in the returned timeseries groups. (default: false)"),
                 @OpenApiParam(name = TIMESERIES_CATEGORY_LIKE, description = "Posix <a href=\"regexp.html\">regular expression</a> "
                         + "matching against the timeseries category id"),
                 @OpenApiParam(name = CATEGORY_OFFICE_ID, description = "Specifies the owning office of the "

@@ -85,7 +85,7 @@ public class TimeSeriesGroupControllerV1 extends TimeSeriesGroupController {
                 @OpenApiParam(name = GROUP_OFFICE_ID, description = "Specifies the owning office of the "
                             + "timeseries group"),
                 @OpenApiParam(name = INCLUDE_ASSIGNED, type = Boolean.class, description = "Include"
-                        + " the assigned timeseries in the returned timeseries groups. (default: true)"),
+                        + " the assigned timeseries in the returned timeseries groups. (default: false)"),
                 @OpenApiParam(name = TIMESERIES_CATEGORY_LIKE, description = "Posix <a href=\"regexp.html\">regular expression</a> "
                         + "matching against the timeseries category id"),
                 @OpenApiParam(name = CATEGORY_OFFICE_ID, description = "Specifies the owning office of the "
