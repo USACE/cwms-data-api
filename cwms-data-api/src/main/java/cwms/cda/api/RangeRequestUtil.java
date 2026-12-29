@@ -1,11 +1,13 @@
 package cwms.cda.api;
 
 import com.google.common.flogger.FluentLogger;
+
 import io.javalin.http.Header;
 import io.javalin.http.Context;
+
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.Reader;
 import java.util.List;
 import org.apache.commons.io.IOUtils;
@@ -164,6 +166,13 @@ public class RangeRequestUtil {
     private static void skip(InputStream is, long toSkip) throws IOException {
         while (toSkip > 0) {
             long skipped = is.skip(toSkip);
+            if (skipped <= 0) {
+                // skip() may return 0 without being at the end, so check with a read.
+                if (is.read() == -1) {
+                    throw new EOFException("Range starts beyond end of stream");
+                }
+                skipped = 1;
+            }
             toSkip -= skipped;
         }
     }
@@ -171,6 +180,13 @@ public class RangeRequestUtil {
     private static void skip(Reader reader, long toSkip) throws IOException {
         while (toSkip > 0) {
             long skipped = reader.skip(toSkip);
+            if (skipped <= 0) {
+                // skip() may return 0 without being at the end, so check with a read.
+                if (reader.read() == -1) {
+                    throw new EOFException("Range starts beyond end of stream");
+                }
+                skipped = 1;
+            }
             toSkip -= skipped;
         }
     }

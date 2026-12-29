@@ -248,7 +248,7 @@ public final class CwmsDataApi {
                 .before(authenticator)
                 .before(ctx -> totalRequests.mark())
                 .before(ctx -> {
-                    ctx.attribute("sanitizer", sanitizer);
+                    ctx.attribute(CwmsDataApiAttributes.POLICY_FACTORY_KEY.getId(), sanitizer);
                     ctx.header("X-Content-Type-Options", "nosniff");
                     ctx.header("X-Frame-Options", "SAMEORIGIN");
                     ctx.header("X-XSS-Protection", "1; mode=block");
