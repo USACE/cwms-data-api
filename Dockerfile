@@ -1,4 +1,4 @@
-FROM gradle:8.5-jdk17 AS builder
+FROM gradle:9.8-jdk17 AS builder
 USER $USER
 RUN --mount=type=cache,target=/home/gradle/.gradle
 RUN apt update && apt install -y curl
@@ -20,6 +20,7 @@ RUN apk del brotli-libs
 RUN adduser -D cda
 COPY --from=builder /builddir/cwms-data-api/build/install/cwms-data-api /cda
 COPY --from=builder /builddir/cwms-data-api/src/docker/logback.xml /logback.xml
+COPY --from=builder /builddir/cwms-data-api/src/docker/catalina.sh /usr/local/tomcat/bin/catalina.sh
 
 ENV CDA_JDBC_DRIVER="oracle.jdbc.driver.OracleDriver"
 ENV CDA_JDBC_URL=""
