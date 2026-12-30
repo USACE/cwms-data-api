@@ -30,12 +30,10 @@ import com.codahale.metrics.Timer;
 import cwms.cda.api.BinaryTimeSeriesValueController;
 import cwms.cda.api.Controllers;
 import cwms.cda.api.RangeRequestUtil;
-import cwms.cda.api.errors.CdaError;
 import cwms.cda.data.dao.forecast.ForecastInstanceDao;
 import cwms.cda.data.dao.StreamConsumer;
 import cwms.cda.helpers.DateUtils;
 import cwms.cda.openapi.OpenApiSchemeProcessor;
-import io.javalin.http.Header;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.openapi.OpenApi;
@@ -46,7 +44,6 @@ import io.javalin.openapi.OpenApiSecurity;
 
 import org.jetbrains.annotations.NotNull;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;
 
 import static com.codahale.metrics.MetricRegistry.name;
@@ -85,6 +82,8 @@ public final class ForecastFileController implements Handler {
                     @OpenApiParam(name = DESIGNATOR, description = "Specifies the "
                             + "designator of the forecast spec whose forecast instance data to be included "
                             + "in the response."),
+                @OpenApiParam(name = DOWNLOAD, type = Boolean.class,
+                    description = DOWNLOAD_DESCRIPTION),
             },
             responses = {
                     @OpenApiResponse(status = STATUS_200,
@@ -112,16 +111,7 @@ public final class ForecastFileController implements Handler {
         Instant issueInstant = DateUtils.parseUserDate(issueDate, "UTC").toInstant();
         try (Timer.Context ignored = markAndTime(GET_ALL)) {
             ForecastInstanceDao dao = new ForecastInstanceDao(getDslContext(ctx));
-            StreamConsumer streamConsumer = (is, isPosition, mediaType, totalLength) -> {
-                if (is == null) {
-                    ctx.status(HttpServletResponse.SC_NOT_FOUND).json(new CdaError("Unable to find "
-                            + "blob based on given parameters"));
-                } else {
-                    requestResultSize.update(totalLength);
-                    ctx.header(Header.ACCEPT_RANGES, "bytes");
-                    RangeRequestUtil.seekableStream(ctx, is, isPosition, mediaType, totalLength);
-                }
-            };
+            StreamConsumer streamConsumer = RangeRequestUtil.storedContentConsumer(ctx, requestResultSize::update);
             dao.getFileBlob(office, specId, designator, forecastInstant, issueInstant, streamConsumer);
         }
     }

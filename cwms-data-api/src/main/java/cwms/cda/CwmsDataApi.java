@@ -38,6 +38,7 @@ import cwms.cda.api.auth.userlists.UserListController;
 import cwms.cda.api.errors.ApplicationException;
 import cwms.cda.api.errors.CdaError;
 import cwms.cda.api.errors.ExceptionTraceSupport;
+import cwms.cda.api.errors.RangeNotSatisfiableException;
 import cwms.cda.data.dao.rss.QueueManager;
 import cwms.cda.helpers.ConfigVariables;
 import cwms.cda.openapi.OpenApiSchemeProcessor;
@@ -51,6 +52,7 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.config.RoutesConfig;
 import io.javalin.security.RouteRole;
 import io.javalin.http.BadRequestResponse;
+import io.javalin.http.Header;
 import io.javalin.openapi.plugin.OpenApiPlugin;
 import io.javalin.plugin.bundled.RateLimitPlugin;
 import io.javalin.plugin.bundled.RouteOverviewPlugin;
@@ -280,6 +282,12 @@ public final class CwmsDataApi {
                         "User Input", new HashMap<>(e.getDetails()), e);
                     logger.atInfo().withCause(e).log(re.toString());
                     ctx.status(e.getStatus()).json(re);
+                })
+                .exception(RangeNotSatisfiableException.class, (e, ctx) -> {
+                    CdaError re = ExceptionTraceSupport.buildError(ctx, "Requested range is not satisfiable", e);
+                    logger.atInfo().withCause(e).log(re.toString());
+                    ctx.header(Header.CONTENT_RANGE, "bytes */" + e.getTotalBytes());
+                    ctx.status(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE).json(re);
                 })
                 .exception(IllegalArgumentException.class, (e, ctx) -> {
                     CdaError re = ExceptionTraceSupport.buildError(ctx, "Bad Request", e);

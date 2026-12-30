@@ -84,6 +84,8 @@ public final class Controllers {
     public static final String ACCEPT = "Accept";
     public static final String CLOB_ID = "clob-id";
     public static final String BLOB_ID = "blob-id";
+    public static final String DOWNLOAD = "download";
+    public static final String DOWNLOAD_DESCRIPTION = "Return the stored file as an attachment. Default: false.";
     public static final String INCLUDE_VALUES = "include-values";
     public static final String FAIL_IF_EXISTS = "fail-if-exists";
     public static final String CREATE_POOL_NAME = "create-pool-name";

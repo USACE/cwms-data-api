@@ -33,7 +33,6 @@ import cwms.cda.api.RangeRequestUtil;
 import cwms.cda.data.dao.ClobDao;
 import cwms.cda.data.dao.StreamConsumer;
 import cwms.cda.openapi.OpenApiSchemeProcessor;
-import io.javalin.http.Header;
 import io.javalin.http.Context;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
@@ -64,7 +63,9 @@ public class TextTimeSeriesValueController extends BaseHandler {
                             + "the Text TimeSeries whose data is to be included in the response."),
                     @OpenApiParam(name = CLOB_ID, description = "Will be removed in a schema update. " +
                             "This is a placeholder for integration testing with schema 23.3.16", deprecated = true,
-                            required = true)
+                            required = true),
+                @OpenApiParam(name = DOWNLOAD, type = Boolean.class,
+                    description = DOWNLOAD_DESCRIPTION),
             },
             responses = {
                     @OpenApiResponse(status = STATUS_200,
@@ -89,7 +90,6 @@ public class TextTimeSeriesValueController extends BaseHandler {
 
             StreamConsumer consumer = (is, isPosition, mediaType, totalLength) -> {
                 updateResultSize(totalLength);
-                ctx.header(Header.ACCEPT_RANGES, "bytes");
                 RangeRequestUtil.seekableStream(ctx, is, isPosition, mediaType, totalLength);
             };
             clobDao.getClob(textId, officeId, consumer);

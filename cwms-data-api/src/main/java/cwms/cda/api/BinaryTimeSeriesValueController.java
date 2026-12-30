@@ -26,8 +26,6 @@ package cwms.cda.api;
 
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
-
-import cwms.cda.api.errors.CdaError;
 import cwms.cda.data.dao.BlobDao;
 import cwms.cda.data.dao.StreamConsumer;
 import cwms.cda.openapi.OpenApiSchemeProcessor;
@@ -42,7 +40,6 @@ import io.javalin.openapi.OpenApiSecurity;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
 
-import jakarta.servlet.http.HttpServletResponse;
 
 import static cwms.cda.api.Controllers.*;
 import static cwms.cda.data.dao.JooqDao.getDslContext;
@@ -63,7 +60,9 @@ public class BinaryTimeSeriesValueController extends BaseHandler {
                             + "the Binary TimeSeries whose data is to be included in the response."),
                     @OpenApiParam(name = BLOB_ID, description = "Will be removed in a schema update. " +
                             "This is a placeholder for integration testing with schema 23.3.16", deprecated = true,
-                            required = true)
+                            required = true),
+                @OpenApiParam(name = DOWNLOAD, type = Boolean.class,
+                    description = DOWNLOAD_DESCRIPTION),
             },
             responses = {
                     @OpenApiResponse(status = STATUS_200,
@@ -85,8 +84,6 @@ public class BinaryTimeSeriesValueController extends BaseHandler {
             String officeId = requiredParam(ctx, OFFICE);
             DSLContext dsl = getDslContext(ctx);
 
-            ctx.header(Header.ACCEPT_RANGES, "bytes");
-
             final Long offset;
             final Long end ;
             long[] ranges = RangeParser.parseFirstRange(ctx.header(Header.RANGE));
@@ -99,15 +96,7 @@ public class BinaryTimeSeriesValueController extends BaseHandler {
             }
 
             BlobDao blobDao = new BlobDao(dsl);
-            StreamConsumer streamConsumer = (is, isPosition, mediaType, totalLength) -> {
-                if (is == null) {
-                    ctx.status(HttpServletResponse.SC_NOT_FOUND).json(new CdaError("Unable to find "
-                            + "blob based on given parameters"));
-                } else {
-                    updateResultSize(totalLength);
-                    RangeRequestUtil.seekableStream(ctx, is, isPosition, mediaType, totalLength);
-                }
-            };
+            StreamConsumer streamConsumer = RangeRequestUtil.storedContentConsumer(ctx, this::updateResultSize);
 
             blobDao.getBlob(binaryId, officeId, streamConsumer, offset, end);
         }

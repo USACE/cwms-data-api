@@ -138,20 +138,22 @@ public class BlobDao extends JooqDao<Blob> implements BlobAccess {
      * @throws SQLException
      * @throws IOException
      */
-    private static void handleResultSet(StreamConsumer consumer, @Nullable Long offset, @Nullable Long end, ResultSet resultSet) throws SQLException, IOException {
+    static void handleResultSet(StreamConsumer consumer, @Nullable Long offset, @Nullable Long end, ResultSet resultSet) throws SQLException, IOException {
         String mediaType = resultSet.getString("MEDIA_TYPE_ID");
         java.sql.Blob blob = resultSet.getBlob("VALUE");
         try {
             long totalLength = blob.length();
             if (offset != null) {
-                long pos = offset + 1; // For getBinaryStream the first byte is at 1.
-                long length = getLength(offset, end, totalLength);
+                long[] range = RangeParser.interpret(new long[]{offset, end == null ? -1 : end}, totalLength);
+                long start = range[0];
+                long pos = start + 1; // For getBinaryStream the first byte is at 1.
+                long length = range[1] - start + 1;
 
                 logger.atFine().log("Reading blob at pos %s, length %s, totalLength %s", pos, length, totalLength);
                 try (InputStream stream = blob.getBinaryStream(pos, length)) {
-                    consumer.accept(stream, offset, mediaType, totalLength);
+                    consumer.accept(stream, start, mediaType, totalLength);
                 } catch (SQLException e) {
-                    logger.atWarning().withCause(e).log("Error reading blob at offset %s, length %s, totalLength %s", offset, length, totalLength);
+                    logger.atWarning().withCause(e).log("Error reading blob at offset %s, length %s, totalLength %s", start, length, totalLength);
                     throw e;
                 }
             } else {
@@ -162,34 +164,6 @@ public class BlobDao extends JooqDao<Blob> implements BlobAccess {
         } finally {
             blob.free();
         }
-    }
-
-    /**
-     *
-     * @param offset the index of the first byte to read. Like http range-requests 0 is first byte. -1 is last byte.
-     * @param end the index of the last byte to read, inclusive. null reads until the end of the blob. -1 is also last byte.
-     *
-     * @param totalLength the total length of the blob
-     * @return the length of the range to read
-     */
-    static long getLength(@NotNull Long offset, @Nullable Long end, long totalLength) {
-
-        long length;
-        if(end != null){
-            // The length we are getting passed in is from range-request and could be negative to indicate suffix
-            long[] startEnd = RangeParser.interpret(new long[]{offset, end}, totalLength);
-            if(startEnd != null){
-                offset = startEnd[0];
-                end = startEnd[1];
-            }
-
-            length = end - offset + 1;
-        } else {
-            // if its not set just assume we are reading until the end of blob.
-            // Consumer can always close stream early.
-            length = totalLength - offset;
-        }
-        return length;
     }
 
 

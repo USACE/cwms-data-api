@@ -5,6 +5,7 @@ import static cwms.cda.api.Controllers.CLOB_ID;
 import static cwms.cda.api.Controllers.CREATE;
 import static cwms.cda.api.Controllers.CURSOR;
 import static cwms.cda.api.Controllers.DELETE;
+import static cwms.cda.api.Controllers.DOWNLOAD;
 import static cwms.cda.api.Controllers.FAIL_IF_EXISTS;
 import static cwms.cda.api.Controllers.GET_ALL;
 import static cwms.cda.api.Controllers.GET_ONE;
@@ -188,6 +189,8 @@ public class ClobController implements CrudHandler {
                     + "characters. This is due to limitations in path pattern matching. "
                     + "We will likely add support for encoding the ID in the path in the future. For now use the id field for those IDs. "
                     + "Client libraries should detect slashes and choose the appropriate field. \"ignored\" is suggested for the path endpoint."),
+                @OpenApiParam(name = DOWNLOAD, type = Boolean.class,
+                    description = "For raw text responses, return the original file as an attachment. Default: false."),
             },
             responses = {@OpenApiResponse(status = STATUS_200,
                     description = "Returns requested clob.",
@@ -217,8 +220,6 @@ public class ClobController implements CrudHandler {
             if (TEXT_PLAIN.equals(formatHeader)) {
                 // useful cmd:  curl -X 'GET' 'http://localhost:7000/cwms-data/clobs/encoded?office=SPK&id=%2FTIME%20SERIES%20TEXT%2F6261044'
                 // -H 'accept: text/plain' --header "Range: bytes=20000-40000"
-
-                ctx.header(Header.ACCEPT_RANGES, "bytes");
 
                 StreamConsumer consumer = (is, isPosition, mediaType, totalLength) -> {
                         requestResultSize.update(totalLength);

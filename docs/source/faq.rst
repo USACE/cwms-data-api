@@ -26,3 +26,12 @@ Frequently Asked Questions
    
    **Answer:** This site contains user information but we also have a
    `SwaggerUI <https://cwms-data.usace.army.mil/cwms-data>`_ for developers to experiment with the endpoints.
+
+6. **Question:** Why do the scripts in my stored HTML report no longer run in the browser?
+
+   **Answer:** Stored files are served with ``Content-Security-Policy: sandbox``, which stops an uploaded file
+   from running scripts or acting with your login. It applies to every media type except PDF, PNG, JPEG, GIF and
+   plain text. The file content itself is not changed.
+
+   To save the file instead of viewing it, add ``download=true`` to the request, for example
+   ``/blobs/REPORT?office=SPK&download=true``. The response then has ``Content-Disposition: attachment``.

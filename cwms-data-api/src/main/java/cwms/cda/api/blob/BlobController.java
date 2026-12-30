@@ -171,18 +171,7 @@ public abstract class BlobController extends BaseCrudHandler {
                 end = null;
             }
 
-            ctx.header(Header.ACCEPT_RANGES, "bytes");
-
-            StreamConsumer consumer = (is, isPosition, mediaType, totalLength) -> {
-                if (is == null) {
-                    ctx.status(HttpStatus.NOT_FOUND).json(new CdaError("Unable to find "
-                        + "blob based on given parameters"));
-                } else {
-                    updateResultSize(totalLength);
-                    // is  OracleBlobInputStream or something from MinIO
-                    RangeRequestUtil.seekableStream(ctx, is, isPosition, mediaType, totalLength);
-                }
-            };
+            StreamConsumer consumer = RangeRequestUtil.storedContentConsumer(ctx, this::updateResultSize);
 
             if (office.isPresent()) {
                 dao.getBlob(blobId, office.get(), consumer, offset, end);

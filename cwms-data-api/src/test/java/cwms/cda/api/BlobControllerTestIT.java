@@ -187,6 +187,18 @@ public class BlobControllerTestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_PARTIAL_CONTENT))
             .body( is("t val"));
+
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .queryParam(Controllers.OFFICE, SPK)
+            .header("Range", "bytes=100-")
+        .when()
+            .get(path + EXISTING_BLOB_ID)
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE))
+            .header("Content-Range", "bytes */" + EXISTING_BLOB_VALUE.length());
     }
 
     @ParameterizedTest

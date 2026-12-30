@@ -1,5 +1,6 @@
 package cwms.cda.api;
 
+import cwms.cda.api.errors.RangeNotSatisfiableException;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -92,39 +93,46 @@ public class RangeParser {
      * @param inputs the array of start and end byte positions
      * @param totalBytes the total number of bytes in the file
      * @return a long array with the start and end byte positions, these are inclusive.  [0,0] means return the first byte
+     * @throws IllegalArgumentException if the arguments are invalid
+     * @throws RangeNotSatisfiableException if the content cannot satisfy the range
      */
-    public static long[] interpret(long[] inputs, long totalBytes){
-        if(inputs == null){
+    public static long[] interpret(long[] inputs, long totalBytes) {
+        if (inputs == null) {
             throw new IllegalArgumentException("null range array provided");
-        } else if( inputs.length != 2 ){
+        }
+        if (inputs.length != 2) {
             throw new IllegalArgumentException("Invalid number of inputs: " + Arrays.toString(inputs));
+        }
+        if (totalBytes <= 0) {
+            throw new RangeNotSatisfiableException("Cannot satisfy a range for empty content", totalBytes);
         }
 
         long start = inputs[0];
         long end = inputs[1];
 
-        if(start == -1L){
-            // its a suffix request.
-            if (end <= 0 || totalBytes <= 0) {
-                throw new IllegalArgumentException("Invalid range specified: " + Arrays.toString(inputs));
+        if (start == -1L) {
+            if (end <= 0) {
+                throw new RangeNotSatisfiableException("Suffix length must be positive", totalBytes);
             }
             start = Math.max(0, totalBytes - end);
             end = totalBytes - 1;
         } else {
-            if (start < 0 ) {
+            if (start < 0) {
                 throw new IllegalArgumentException("Invalid range specified: " + Arrays.toString(inputs));
             }
 
-            if(end == -1L){
+            if (end == -1L) {
                 end = totalBytes - 1;
             }
 
-            if(end < start){
-                throw new IllegalArgumentException("Invalid range specified: " + Arrays.toString(inputs));
+            if (end < start) {
+                throw new RangeNotSatisfiableException("Invalid range specified: " + Arrays.toString(inputs),
+                    totalBytes);
             }
 
-            if(start > totalBytes - 1){
-                throw new IllegalArgumentException("Can't satisfy range request: " + Arrays.toString(inputs) + " Range starts beyond end of file.");
+            if (start > totalBytes - 1) {
+                throw new RangeNotSatisfiableException("Can't satisfy range request: " + Arrays.toString(inputs)
+                    + " Range starts beyond end of file.", totalBytes);
             }
 
             end = Math.min(end, totalBytes - 1);

@@ -28,6 +28,8 @@ package cwms.cda.api.blob;
 
 import static cwms.cda.api.Controllers.BLOB_ID;
 import static cwms.cda.api.Controllers.CURSOR;
+import static cwms.cda.api.Controllers.DOWNLOAD;
+import static cwms.cda.api.Controllers.DOWNLOAD_DESCRIPTION;
 import static cwms.cda.api.Controllers.FAIL_IF_EXISTS;
 import static cwms.cda.api.Controllers.LIKE;
 import static cwms.cda.api.Controllers.OFFICE;
@@ -122,6 +124,8 @@ public class BlobControllerV1 extends BlobController {
                             + "characters. This is due to limitations in path pattern matching. "
                             + "We will likely add support for encoding the ID in the path in the future. For now use the id field for those IDs. "
                             + "Client libraries should detect slashes and choose the appropriate field. \"ignored\" is suggested for the path endpoint."),
+                    @OpenApiParam(name = DOWNLOAD, type = Boolean.class,
+                            description = DOWNLOAD_DESCRIPTION),
             },
             responses = {
                     @OpenApiResponse(status = STATUS_200,

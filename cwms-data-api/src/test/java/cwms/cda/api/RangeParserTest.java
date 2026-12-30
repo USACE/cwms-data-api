@@ -1,12 +1,16 @@
 package cwms.cda.api;
 
-import org.junit.jupiter.api.Test;
-import org.owasp.html.HtmlPolicyBuilder;
-import org.owasp.html.PolicyFactory;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class RangeParserTest {
 
@@ -150,4 +154,27 @@ class RangeParserTest {
         assertThrows(IllegalArgumentException.class, () -> RangeParser.parseFirstRange("bits=1-3000"));
         assertArrayEquals(new long[]{0L,10L}, RangeParser.parseFirstRange("bytes=0-10,11-20,300-500"));
     }
+
+    @Test
+    void oversizedSuffixCoversTheEntireContent() {
+        assertArrayEquals(new long[]{0, 5}, RangeParser.interpret(new long[]{-1, 1000}, 6));
+    }
+
+    @Test
+    void zeroLengthSuffixIsUnsatisfiable() {
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{-1, 0}, 10));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bytes=0-0", "bytes=0-", "bytes=-1"})
+    void emptyContentHasNoSatisfiableRange(String header) {
+        assertThrows(IllegalArgumentException.class,
+            () -> RangeParser.interpret(RangeParser.parseFirstRange(header), 0));
+    }
+
+    @Test
+    void unknownContentLengthCannotSatisfyARange() {
+        assertThrows(IllegalArgumentException.class, () -> RangeParser.interpret(new long[]{0, 0}, -1));
+    }
+
 }
