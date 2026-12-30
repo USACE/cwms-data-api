@@ -90,7 +90,7 @@ public class UserSpecSource implements ArgumentsProvider {
                                   .setMaxAge(-1)
                                   .setPath("/")
                                   .build();
-        return Arguments.of("JSESSIONID",user,new RequestSpecBuilder().addCookie(cookie).build());
+        return Arguments.of("JSESSIONIDSSO",user,new RequestSpecBuilder().addCookie(cookie).build());
     }
 
     private static Arguments jwtUser(TestAccounts.KeyUser user) {

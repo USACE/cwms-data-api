@@ -73,7 +73,7 @@ public final class CdaAccessManager implements Handler {
     }
 
     public static DataApiPrincipal getApiPrincipal(Context ctx) {
-        return ctx.sessionAttribute(IdentityProvider.PRINCIPAL_KEY);
+        return ctx.attribute(IdentityProvider.PRINCIPAL_KEY);
     }
 
     private void prepareContext(Context ctx, DataApiPrincipal p) {

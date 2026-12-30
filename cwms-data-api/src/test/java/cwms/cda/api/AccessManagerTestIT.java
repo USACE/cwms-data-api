@@ -6,6 +6,7 @@ import fixtures.TestAccounts;
 import fixtures.users.UserSpecSource;
 import fixtures.users.annotation.AuthType;
 import fixtures.users.annotation.AuthType.UserType;
+import io.javalin.http.HttpStatus;
 import io.restassured.filter.log.LogDetail;
 import io.restassured.specification.RequestSpecification;
 
@@ -13,9 +14,16 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 
+import cwms.cda.data.dao.AuthDao;
+import cwms.cda.data.dto.auth.ApiKey;
+import cwms.cda.data.dto.auth.users.User;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isOneOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.hamcrest.Matcher;
 
 @Tag("integration")
 final class AccessManagerTestIT extends DataApiTestIT {
@@ -184,5 +192,58 @@ final class AccessManagerTestIT extends DataApiTestIT {
 			.log().ifValidationFails(LogDetail.ALL,true)
             .assertThat()
 			.statusCode(is(HttpServletResponse.SC_FORBIDDEN));
+    }
+
+    @ParameterizedTest
+    @ArgumentsSource(UserSpecSource.class)
+    @AuthType(user = TestAccounts.KeyUser.SPK_NORMAL)
+    void test_jsession_doesnt_keep_apikey_working(String authType, TestAccounts.KeyUser user, RequestSpecification authSpec) {
+        final ApiKey keyIn = new ApiKey(user.getName(), "short-lived");
+         ApiKey returnedKey =
+            given()
+                .log().ifValidationFails(LogDetail.ALL,true)
+                .spec(authSpec)
+                .contentType("application/json")
+                .body(keyIn)
+            .when()
+                .post("/auth/keys")
+            .then()
+                .log().ifValidationFails(LogDetail.ALL,true)
+                .statusCode(is(HttpStatus.CREATED.getCode()))
+                .body("user-id",is(keyIn.getUserId().toUpperCase()))
+                .body("key-name",is(keyIn.getKeyName()))
+                .body("api-key.size()",is(AuthDao.API_KEY_TOTAL_LENGTH))
+                .extract().as(ApiKey.class);
+        try {
+            checkProfile(returnedKey.getApiKey(), is(HttpStatus.OK.getCode()));
+            deleteKey(returnedKey.getKeyName(), authSpec, is(HttpStatus.NO_CONTENT.getCode()));
+            checkProfile(returnedKey.getApiKey(), is(HttpStatus.UNAUTHORIZED.getCode()));
+        } finally {
+            // make sure we delete the key if any of the above didn't work.
+            deleteKey(returnedKey.getKeyName(), authSpec, isOneOf(HttpStatus.NOT_FOUND.getCode(), HttpStatus.NO_CONTENT.getCode()));
+        }
+    }
+
+    private static void deleteKey(String keyName, RequestSpecification authSpec, Matcher<Integer> check) {
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .spec(authSpec)
+            .contentType("application/json")
+        .when()
+            .delete("/auth/keys/{key-name}", keyName)
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .statusCode(check);
+    }
+
+    private static void checkProfile(String key, Matcher<Integer> check) {
+        given()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .header("Authorization", "apikey " + key)
+        .when()
+            .get("/user/profile")
+        .then()
+            .log().ifValidationFails(LogDetail.ALL,true)
+            .statusCode(check);
     }
 }

@@ -71,7 +71,6 @@ import java.util.jar.Manifest;
 
 import javax.sql.DataSource;
 
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.http.entity.ContentType;
 import org.eclipse.jetty.ee10.webapp.WebAppContext;
@@ -84,53 +83,6 @@ import org.jooq.exception.DataAccessException;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
-
-/**
- * Setup all the information required so we can serve the request.
- *
- */
-@WebServlet(urlPatterns = { "/catalog/*",
-    "/auth/*",
-    "/swagger-docs",
-    "/timeseries/*",
-    "/offices/*",
-    "/states/*",
-    "/counties/*",
-    "/location/*",
-    "/locations/*",
-    "/entity/*",
-    "/parameters/*",
-    "/timezones/*",
-    "/units/*",
-    "/ratings/*",
-    "/levels/*",
-    "/level-refs/*",
-    "/basins/*",
-    "/streams/*",
-    "/stream-locations/*",
-    "/stream-reaches/*",
-    "/measurements/*",
-    "/published/*",
-    "/blobs/*",
-    "/clobs/*",
-    "/pools/*",
-    "/specified-levels/*",
-    "/forecast-spec/*",
-    "/forecast-instance/*",
-    "/standard-text-id/*",
-    "/projects/*",
-    "/project-locks/*",
-    "/project-lock-rights/*",
-    "/properties/*",
-    "/lookup-types/*",
-    "/embankments/*",
-    "/user/*",
-    "/users/*",
-    "/roles/*",
-    "/version/*",
-    "/rss/*",
-    "/v2/*"
-})
 public final class CwmsDataApi {
 
     private static final FluentLogger logger = FluentLogger.forEnclosingClass();
@@ -238,8 +190,7 @@ public final class CwmsDataApi {
             config.jetty.modifyServletContextHandler(handler -> {
                 handler.setSessionHandler(sessionHandler);
             });
-            
-            config.routes.beforeMatched(cdaAccessManager);
+
             config.appData(CwmsDataApiAttributes.POLICY_FACTORY_KEY, sanitizer);
             config.appData(CwmsDataApiAttributes.OBJECT_MAPPER_KEY, om);
             config.appData(CwmsDataApiAttributes.SCHEME_PROCESSOR_KEY, schemeProcessor);
@@ -247,7 +198,8 @@ public final class CwmsDataApi {
             config.appData(CwmsDataApiAttributes.OFFICE_ID_KEY, officeFromContext(context));
             config.registerPlugin(new RouteOverviewPlugin(o -> {}));
             config.routes
-                .before(authenticator)
+                .before(authenticator) // *always run*
+                .beforeMatched(cdaAccessManager) // only matters on things that exist.
                 .before(ctx -> totalRequests.mark())
                 .before(ctx -> {
                     ctx.attribute(CwmsDataApiAttributes.POLICY_FACTORY_KEY.getId(), sanitizer);
@@ -258,7 +210,7 @@ public final class CwmsDataApi {
                     // don't want javalin or jetty to even try to guess
                     ctx.res().setCharacterEncoding(null);
                 })
-                .before(ctx -> {
+                .beforeMatched(ctx -> {
                     // now that we can get the generic route, update the name.
                     var span = Span.current();
                     span.updateName(ctx.method() + " " + ctx.endpoint().path);

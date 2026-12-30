@@ -995,7 +995,7 @@ public abstract class JooqDao<T> extends Dao<T> {
         for (int ii = 1; ii <= columnCount; ii++) {
             String columnName = metaData.getColumnName(ii).toUpperCase();
             metadataColumns.add(columnName);
-            logger.atFine().log("{0}: {1}", new Object[]{ii, columnName});
+            logger.atFine().log("%d: %s", ii, columnName);
         }
         Collections.sort(metadataColumns);
         if (!metadataColumns.containsAll(columnList)) {

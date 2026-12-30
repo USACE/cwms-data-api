@@ -34,7 +34,7 @@
     <appender name="FILE-PLAIN" class="FileAppender">
         <encoder>
         <!-- Format includes date, level, MDC userId, and message -->
-        <pattern>%d [%thread] %-5level - %X{traceId:-none} - %logger - %msg %ex %n</pattern>
+        <pattern>%d [%thread] %-5level - %X{traceId:-none} - %logger - %msg %ex%n</pattern>
     </encoder>
         <append>false</append>
         <immediateFlush>true</immediateFlush>
