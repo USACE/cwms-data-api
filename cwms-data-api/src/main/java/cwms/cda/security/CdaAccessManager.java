@@ -1,6 +1,5 @@
 package cwms.cda.security;
 
-import com.google.common.flogger.FluentLogger;
 import cwms.cda.CwmsDataApiAttributes;
 import cwms.cda.data.dao.AuthDao;
 import cwms.cda.data.dao.JooqDao;
@@ -14,7 +13,6 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 public final class CdaAccessManager implements Handler {
-    private final Map<String, RouteRole[]> rateLimitedPaths = new HashMap<>();
     private final Map<String, BiPredicate<DataApiPrincipal, Set<RouteRole>>> customAuthorizers = new HashMap<>();
 
     @Override
@@ -42,7 +40,7 @@ public final class CdaAccessManager implements Handler {
         } else {
             AuthDao.prepareContextWithUser(ctx, p);
         }
-    }    
+    }
 
     public void addCustomAuthorizer(String path, BiPredicate<DataApiPrincipal, Set<RouteRole>> authorizer) {
         customAuthorizers.put(path, authorizer);

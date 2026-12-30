@@ -202,7 +202,7 @@ public final class CwmsDataApi {
             config.appData(CwmsDataApiAttributes.SCHEME_PROCESSOR_KEY, schemeProcessor);
             config.appData(CwmsDataApiAttributes.DATA_SOURCE_KEY, ds);
             config.appData(CwmsDataApiAttributes.OFFICE_ID_KEY, officeFromContext(context));
-            config.registerPlugin(new RouteOverviewPlugin(o -> {}));            
+            config.registerPlugin(new RouteOverviewPlugin(o -> {}));
             config.routes
                 .beforeMatched(authenticator)
                 .beforeMatched(cdaAccessManager)
