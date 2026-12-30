@@ -2,7 +2,6 @@ package cwms.cda.security;
 
 import com.google.auto.service.AutoService;
 import com.google.common.flogger.FluentLogger;
-import cwms.auth.CwmsUserPrincipal;
 import cwms.cda.spi.IdentityProvider;
 import io.javalin.security.RouteRole;
 import io.javalin.http.Context;
@@ -11,7 +10,6 @@ import io.javalin.openapi.SecurityScheme;
 
 import java.security.Principal;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;

@@ -508,21 +508,6 @@ public final class ApiServletRouteConfiguration {
         get("/ratings/effective-dates", new RatingEffectiveDatesController(metrics));
         cdaCrudCache("/ratings/{rating-id}",
                 new RatingController(metrics), requiredRoles,5, TimeUnit.MINUTES);
-        addRateLimit(rateTs, requiredRoles, cdaAccessManager);
-        addRateLimit(reverseRateTs, requiredRoles, cdaAccessManager);
-        addRateLimit(reverseRateValues, requiredRoles, cdaAccessManager);
-        addRateLimit(rateValues, requiredRoles, cdaAccessManager);
-    }
-
-    /**
-     * Add a rate limiter to a specified endpoint path, allowing authorized users to bypass the limit.
-     *
-     * @param path             the path to add the rate limiter to.
-     * @param requiredRoles    the user roles required to access the path.
-     * @param cdaAccessManager
-     */
-    private static void addRateLimit(String path, RouteRole[] requiredRoles, CdaAccessManager cdaAccessManager) {
-        cdaAccessManager.addRateLimitedEndpoint(path, requiredRoles);
     }
 
     private static void addAccountingHandlers(String path, RouteRole[] requiredRoles, MetricRegistry metrics) {
