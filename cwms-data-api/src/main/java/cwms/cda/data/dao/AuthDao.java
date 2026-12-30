@@ -3,7 +3,6 @@ package cwms.cda.data.dao;
 import com.google.common.flogger.FluentLogger;
 import com.password4j.Hash;
 import com.password4j.HashUpdate;
-import cwms.cda.CwmsDataApi;
 import cwms.cda.CwmsDataApiAttributes;
 import cwms.cda.api.errors.AlreadyExists;
 import cwms.cda.data.dto.auth.ApiKey;
@@ -39,7 +38,6 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -49,8 +47,7 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
-import java.util.stream.Collectors;
-
+import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
@@ -65,6 +62,7 @@ public class AuthDao extends Dao<DataApiPrincipal> {
     public static final String DATA_API_PRINCIPAL = "DataApiPrincipal";
     public static final String AUTH_ERROR_MSG = "Authentication failed. The API Key may be invalid or no longer active.";
     private static final String API_KEY_V1_PREFIX = "ak1_";
+    private static final Pattern API_KEY_V1_CHARACTERS = Pattern.compile("[A-Za-z0-9]+");
     private static final int API_KEY_ID_LENGTH = 12;
     private static final int API_KEY_SECRET_LENGTH = 256;
     public static final int API_KEY_TOTAL_LENGTH = API_KEY_ID_LENGTH + API_KEY_SECRET_LENGTH;
@@ -80,8 +78,12 @@ public class AuthDao extends Dao<DataApiPrincipal> {
         + "cwms_env.set_session_user_direct(upper(?),upper(?)); end;";
 
     private static final String CHECK_API_KEY =
-        "select userid, apikey, key_name, expires from cwms_20.at_api_keys where (expires is null or expires >= systimestamp) " +
-            "and apikey like ?";
+        "select userid, apikey, key_name, expires, created from cwms_20.at_api_keys where (expires is null or expires >= systimestamp) " +
+            "and apikey like ? escape '\\'";
+
+    private static final String CHECK_LEGACY_API_KEY =
+        "select userid, apikey, key_name, expires from cwms_20.at_api_keys "
+            + "where (expires is null or expires >= systimestamp) and apikey = ?";
 
     private static final String USER_FOR_EDIPI =
         "select userid from cwms_20.at_sec_cwms_users where edipi = ?";
@@ -222,13 +224,17 @@ public class AuthDao extends Dao<DataApiPrincipal> {
                         .isActive(CdaFeatures.AUTH_RE_ENABLE_NON_HASH_KEY_SUPPORT);
 
                 if (key.startsWith(API_KEY_V1_PREFIX) && key.length() > API_KEY_ID_LENGTH) {
+                    if (!API_KEY_V1_CHARACTERS.matcher(key.substring(API_KEY_V1_PREFIX.length())).matches()) {
+                        throw new CwmsAuthException(AUTH_ERROR_MSG);
+                    }
                     try (PreparedStatement checkForKey = c.prepareStatement(CHECK_API_KEY)) {
                         String keyId = key.substring(0, API_KEY_ID_LENGTH);
-                        checkForKey.setString(1, keyId + "%");
+                        checkForKey.setString(1, keyId.replace("_", "\\_") + "%");
                         try (ResultSet rs = checkForKey.executeQuery()) {
                             if (rs.next()) {
                                 String secretKey = key.substring(API_KEY_ID_LENGTH);
-                                String persistentHash = rs.getString(2).substring(API_KEY_ID_LENGTH);
+                                String storedKey = rs.getString(2);
+                                String persistentHash = storedKey.substring(API_KEY_ID_LENGTH);
                                 HashUpdate hashUpdate = checkKey(secretKey, persistentHash);
                                 if (hashUpdate.isVerified()) {
                                     String userId = rs.getString(1);
@@ -236,16 +242,17 @@ public class AuthDao extends Dao<DataApiPrincipal> {
                                         Hash newHash = hashUpdate.getHash();
                                         String newHashedApiKey = keyId + newHash.getResult();
                                         String keyName = rs.getString(3);
-                                        Date expires = rs.getDate(4);
-                                        updateHash(c, userId, keyName, expires, newHashedApiKey);
+                                        Timestamp expires = rs.getTimestamp(4, Calendar.getInstance(TimeZone.getTimeZone("UTC")));
+                                        Timestamp created = rs.getTimestamp(5, Calendar.getInstance(TimeZone.getTimeZone("UTC")));
+                                        updateHash(c, userId, keyName, created, expires, newHashedApiKey);
                                     }
                                     return userId;
                                 }
                             }
                         }
                     }
-                } else if (legacySupport) {
-                    try (PreparedStatement checkForKey = c.prepareStatement(CHECK_API_KEY)) {
+                } else if (legacySupport && !key.startsWith(API_KEY_V1_PREFIX)) {
+                    try (PreparedStatement checkForKey = c.prepareStatement(CHECK_LEGACY_API_KEY)) {
                         checkForKey.setString(1, key);
                         try (ResultSet rs = checkForKey.executeQuery()) {
                             if (rs.next()) {
@@ -269,7 +276,7 @@ public class AuthDao extends Dao<DataApiPrincipal> {
             .withArgon2();
     }
 
-    private void updateHash(Connection c, String userId, String keyName, Date expires, String apiKey)
+    private void updateHash(Connection c, String userId, String keyName, Timestamp created, Timestamp expires, String apiKey)
         throws SQLException {
         //Schema does not allow for row updates. Delete + recreate
         try (PreparedStatement deleteKey = c.prepareStatement(REMOVE_API_KEY)) {
@@ -281,7 +288,8 @@ public class AuthDao extends Dao<DataApiPrincipal> {
             createKey.setString(1, userId);
             createKey.setString(2, keyName);
             createKey.setString(3, apiKey);
-            createKey.setDate(4, expires);
+            createKey.setTimestamp(4, created, Calendar.getInstance(TimeZone.getTimeZone("UTC")));
+            createKey.setTimestamp(5, expires, Calendar.getInstance(TimeZone.getTimeZone("UTC")));
             createKey.execute();
         }
     }
@@ -436,7 +444,7 @@ public class AuthDao extends Dao<DataApiPrincipal> {
             if (p == null) {
                 throw new CwmsAuthException("No credentials provided.", 401);
             } else {
-                throw new MissingRolesException(getMissingRoles(ctx, routeRoles, p));
+                throw new MissingRolesException(getMissingRoles(routeRoles, p));
             }
         }
     }
@@ -463,16 +471,14 @@ public class AuthDao extends Dao<DataApiPrincipal> {
         }
     }
 
-    private static List<String> getMissingRoles(@NotNull Context ctx,
-                                        @NotNull Set<RouteRole> requiredRoles,
-                                        @NotNull DataApiPrincipal p) {
+    private static List<String> getMissingRoles(@NotNull Set<RouteRole> requiredRoles,
+                                                @NotNull DataApiPrincipal p) {
         Set<RouteRole> specifiedRoles = p.getRoles();
         Set<RouteRole> missing = new LinkedHashSet<>(requiredRoles);
         missing.removeAll(specifiedRoles);
-        return Collections.unmodifiableList(
-            missing.stream()
-                   .map(r -> r.toString())
-                   .collect(Collectors.toList()));
+        return missing.stream()
+                .map(Object::toString)
+                .toList();
     }
 
 
