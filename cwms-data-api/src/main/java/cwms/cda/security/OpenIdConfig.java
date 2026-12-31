@@ -6,14 +6,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.flogger.FluentLogger;
 
-import io.javalin.openapi.JsonSchema;
-import io.javalin.openapi.OpenID;
 import io.javalin.openapi.SecurityScheme;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwsHeader;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SigningKeyResolverAdapter;
+import io.jsonwebtoken.LocatorAdapter;
+import io.jsonwebtoken.ProtectedHeader;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.HttpURLConnection;
@@ -36,7 +33,6 @@ public class OpenIdConfig {
 
     private URL wellKnown;
 
-    private String issuer;
     private String clientId;
     private String idpHint; // keycloak specific kc_idp_hint to direct federation
     private JwtParser jwtParser;
@@ -75,9 +71,9 @@ public class OpenIdConfig {
                 URL jwksUrl = new URL(node.get("jwks_uri").asText());
                 String issuer = node.get("issuer").asText();
 
-                JwtParser jwtParser = Jwts.parserBuilder()
+                JwtParser jwtParser = Jwts.parser()
                         .requireIssuer(issuer)
-                        .setSigningKeyResolver(new UrlResolver(jwksUrl, timeout))
+                        .keyLocator(new KeyLocator(jwksUrl, timeout))
                         .build();
                 return new OpenIdConfig(wellKnown, clientId, idpHint, jwtParser);
             } else {
@@ -115,7 +111,7 @@ public class OpenIdConfig {
     }
 
 
-    private static class UrlResolver extends SigningKeyResolverAdapter {
+    private static class KeyLocator extends LocatorAdapter<Key> {
         private static final ZoneId UTC = ZoneId.of("UTC");
         private final URL jwksUrl;
         private ZonedDateTime lastCheck;
@@ -123,7 +119,7 @@ public class OpenIdConfig {
         private final int realmPublicKeyTimeoutMinutes;
         private KeyFactory keyFactory = null;
 
-        public UrlResolver(URL jwksUrl, int keyTimeoutMinutes) {
+        public KeyLocator(URL jwksUrl, int keyTimeoutMinutes) {
             this.jwksUrl = jwksUrl;
             this.realmPublicKeyTimeoutMinutes = keyTimeoutMinutes;
             try {
@@ -174,7 +170,7 @@ public class OpenIdConfig {
                         BigInteger n = new BigInteger(1,b64.decode(nStr));
                         BigInteger e = new BigInteger(1,b64.decode(eStr));
                         Key pubKey = keyFactory.generatePublic(new RSAPublicKeySpec(n, e));
-                        realmPublicKeys.put(kid,pubKey);
+                        realmPublicKeys.put(kid, pubKey);
                     }
                 } else {
                     log.atSevere().log("Unable to retrieve actual keys. Response code %d",status);
@@ -186,19 +182,25 @@ public class OpenIdConfig {
             }
         }
 
+        /**        (non-Javadoc)
+         * NOTE: we're only verifying signed tokens. We don't do any encryption so we don't
+         * need to worry about that case.
+         * @see io.jsonwebtoken.LocatorAdapter#locate(io.jsonwebtoken.ProtectedHeader)
+         */
         @Override
-        public Key resolveSigningKey(JwsHeader header, Claims claims) {
+        protected Key locate(ProtectedHeader header) {
             if (!header.getAlgorithm().toLowerCase().startsWith("rs")) {
-                log.atWarning().log("Request with invalid algorithm '%s'",header.getAlgorithm());
+                log.atWarning().log("Request with invalid algorithm '%s'", header.getAlgorithm());
                 return null; // we only deal with RSA keys right now.
             }
             updateKey();
             Key key = realmPublicKeys.get(header.getKeyId());
             if (key == null) {
-                log.atSevere().log("Key not found for id '%s'",header.getKeyId());
+                log.atSevere().log("Key not found for id '%s'", header.getKeyId());
             }
             return key;
         }
+
     }
 
     public record OpenIdWithExtension(String openIdConnectUrl,
