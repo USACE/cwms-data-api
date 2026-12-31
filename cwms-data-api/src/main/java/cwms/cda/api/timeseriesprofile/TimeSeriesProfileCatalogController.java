@@ -71,6 +71,9 @@ public final class TimeSeriesProfileCatalogController extends TimeSeriesProfileB
     }
 
     @OpenApi(
+        description = "Returns CWMS Timeseries Groups Data"
+            + "<a href=\"https://cwms-data-api.readthedocs.io/latest/endpoints/timeSeries_endpoints/timeSeries-profile.html\" "
+            + "target=\"_blank\">Documentation</a>",
         queryParams = {
             @OpenApiParam(name = OFFICE_MASK, description = "The office mask for the time series profile. "
                     + "Default is *"),

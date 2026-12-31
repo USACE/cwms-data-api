@@ -69,6 +69,9 @@ public final class TimeSeriesProfileParserCatalogController extends TimeSeriesPr
     }
 
     @OpenApi(
+        description = "Returns CWMS Timeseries Groups Data"
+            + "<a href=\"https://cwms-data-api.readthedocs.io/latest/endpoints/timeSeries_endpoints/timeSeries-profile-parser.html\" "
+            + "target=\"_blank\">Documentation</a>",
         queryParams = {
             @OpenApiParam(name = PARAMETER_ID_MASK, description = "The ID mask of the TimeSeriesProfileParser"
                 + " parameter. Default is *"),
