@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { useCdaOffices } from "@usace-watermanagement/groundwork-water";
+import { getBasePath } from "../../utils/base";
 
 // Groundwork's current Dropdown keeps its own selection and overrides `value`.
 // Office grants must always display the same office that the form will submit.
@@ -11,7 +12,7 @@ export function ManagedOfficeSelect({
   disabled = false,
 }) {
   const { data = [] } = useCdaOffices({
-    cdaUrl: import.meta.env.VITE_CDA_API_ROOT,
+    cdaUrl: getBasePath(),
   });
   const names = new Map(data.map((office) => [office.name, office.longName]));
   if (!names.get("HQ")) names.set("HQ", "Headquarters");

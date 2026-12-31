@@ -111,7 +111,12 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.data-api.rule=PathPrefix(`/`)"
       - "traefik.http.routers.data-api.entryPoints=web"
-      - "traefik.http.services.data-api.loadbalancer.server.port=7000"
+      - "traefik.http.routers.data-api-sub.rule=PathPrefix(`/cda`)"
+      - "traefik.http.middlewares.prefix-header.headers.customrequestheaders.X-Prefix=cda"
+      - "traefik.http.middlewares.strip-cda.stripprefix.prefixes=/cda"
+      - "traefik.http.routers.data-api-sub.middlewares=strip-cda,prefix-header"
+      - "traefik.http.routers.data-api-sub.entryPoints=web"
+      - "traefik.http.services.data-api-svc.loadbalancer.server.port=7000"
 
   auth:
     image: quay.io/keycloak/keycloak:26.5
@@ -151,20 +156,23 @@ services:
 
   # Proxy for HTTPS for OpenID
   traefik:
-    image: "traefik:v3.7.10"
+    image: "traefik:v3.8.2"
     ports:
       - "${APP_PORT:-8081}:80"
     expose:
       - "8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./compose_files/traefik:/settings:ro
     healthcheck:
       test: traefik healthcheck --ping
     command:
-      - "--entrypoints.web.address=:80"
+      - "--global.aliasHeadersStrategy=delete" # to reduce log noise
+      - "--entrypoints.web.address=:80"      
       - "--api.insecure=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.filename=/settings/tls-settings.yaml"
       - "--ping"
       - "--log.level=WARN"
     labels:

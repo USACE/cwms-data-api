@@ -1,4 +1,6 @@
-const apiRoot = import.meta.env.VITE_CDA_API_ROOT.replace(/\/$/, "");
+import { getBasePath } from "../../utils/base";
+
+const apiRoot = getBasePath().replace(/\/$/, "");
 
 export async function request(path, token, options = {}) {
   const response = await fetch(`${apiRoot}${path}`, {

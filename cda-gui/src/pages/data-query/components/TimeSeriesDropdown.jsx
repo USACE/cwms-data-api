@@ -10,11 +10,12 @@ import dayjs from "dayjs";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
+import { getBasePath } from "../../../utils/base";
 
 // Catalog client
 const catalogApi = new CatalogApi(
   new Configuration({
-    basePath: import.meta.env.VITE_CDA_API_ROOT,
+    basePath: getBasePath(),
     headers: { accept: "application/json;version=2" },
   }),
 );

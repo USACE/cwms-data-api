@@ -10,7 +10,7 @@ export default defineConfig({
     url: "http://127.0.0.1:5178",
     timeout: 120000,
     env: {
-      VITE_CDA_API_ROOT: "/cwms-data",
+      VITE_CDA_API_ROOT: "",
       VITE_AUTH_HOST: "/auth",
       VITE_AUTH_REALM: "cwms",
       VITE_AUTH_USER: "test-user",
