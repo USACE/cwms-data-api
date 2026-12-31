@@ -134,7 +134,7 @@ class AuthDaoTest {
 
         verify(insert).setString(1, USER);
         verify(insert).setString(2, "key-name");
-        verify(insert).setString(3, org.mockito.ArgumentMatchers.startsWith(KEY_ID));
+        verify(insert).setString(eq(3), org.mockito.ArgumentMatchers.startsWith(KEY_ID));
         verify(insert).setTimestamp(eq(4), eq(created),
                 argThat(calendar -> calendar.getTimeZone().equals(TimeZone.getTimeZone("UTC"))));
         verify(insert).setTimestamp(eq(5), eq(expires),
