@@ -357,12 +357,17 @@ class OpenApiDocTest {
         List<MethodCallExpr> calls = new ArrayList<>(methodDeclaration.findAll(MethodCallExpr.class));
 
         for (MethodCallExpr call : methodDeclaration.findAll(MethodCallExpr.class)) {
+            // Stored-content handlers delegate query parameter parsing to RangeRequestUtil.
+            boolean rangeHelper = call.getScope()
+                    .map(scope -> scope.toString().equals(RangeRequestUtil.class.getSimpleName()))
+                    .orElse(currentClass == RangeRequestUtil.class);
             boolean isSuperDelegation = call.getScope().filter(Expression::isSuperExpr).isPresent()
                     && call.getNameAsString().equals(methodDeclaration.getNameAsString());
-            if (isSuperDelegation) {
-                MethodDeclaration delegate = resolveSuperDelegate(call, currentClass, visited);
+            if (isSuperDelegation || rangeHelper) {
+                Class<?> target = rangeHelper ? RangeRequestUtil.class : currentClass.getSuperclass();
+                MethodDeclaration delegate = resolveDelegate(call, target, visited);
                 if (delegate != null) {
-                    calls.addAll(collectMethodCallExprs(delegate, currentClass.getSuperclass(), concreteClazz, visited));
+                    calls.addAll(collectMethodCallExprs(delegate, target, concreteClazz, visited));
                 }
                 continue;
             }
@@ -386,29 +391,28 @@ class OpenApiDocTest {
         return calls;
     }
 
-    private MethodDeclaration resolveSuperDelegate(MethodCallExpr superCall, Class<?> currentClass, Set<String> visited) {
+    private MethodDeclaration resolveDelegate(MethodCallExpr call, Class<?> target, Set<String> visited) {
         try {
 
-            String methodName = superCall.getNameAsString();
-            int paramCount = superCall.getArguments().size();
-            Class<?> superclass = currentClass.getSuperclass();
-            if (superclass == null) {
+            String methodName = call.getNameAsString();
+            int paramCount = call.getArguments().size();
+            if (target == null) {
                 return null;
             }
 
-            String visitKey = superclass.getName() + "#" + methodName + "/" + paramCount;
+            String visitKey = target.getName() + "#" + methodName + "/" + paramCount;
             if (!visited.add(visitKey)) {
                 // Already followed this exact delegation once on this call chain; avoid looping forever
                 // if two classes ever end up delegating to each other.
                 return null;
             }
 
-            return findMethodInClass(superclass, methodName, paramCount);
+            return findMethodInClass(target, methodName, paramCount);
         } catch (Exception ex) {
             LOGGER.atWarning().withCause(ex).log(
-                    "Unable to resolve super delegation call '%s' while checking parameter usage; "
+                    "Unable to resolve delegation call '%s' while checking parameter usage; "
                             + "parameters only read by the delegated-to method will not be detected.",
-                    superCall);
+                    call);
             return null;
         }
     }

@@ -279,6 +279,22 @@ class WaterSupplyAccountingControllerIT extends DataApiTestIT {
     }
 
     @Test
+    void getAccountingWithoutCredentialsReturnsUnauthorized() {
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .accept(Formats.JSONV1)
+            .queryParam(START_TIME, "2005-04-05T00:00:00Z")
+            .queryParam(END_TIME, "2005-04-06T00:00:00Z")
+        .when()
+            .get("/projects/{office}/{project}/water-user/{user}/contracts/{contract}/accounting",
+                OFFICE_ID, contract.getWaterUser().getProjectId().getName(),
+                contract.getWaterUser().getEntityName(), contract.getContractId().getName())
+        .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .statusCode(is(HttpServletResponse.SC_UNAUTHORIZED));
+    }
+
+    @Test
     void testCreateRetrieveDeleteWaterAccountingBase64() throws Exception {
         // Test Structure
         // 1) Create water contract with / in name
