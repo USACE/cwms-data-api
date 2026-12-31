@@ -53,6 +53,7 @@ import io.javalin.config.RoutesConfig;
 import io.javalin.security.RouteRole;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Header;
+import io.javalin.http.TooManyRequestsResponse;
 import io.javalin.openapi.plugin.OpenApiPlugin;
 import io.javalin.plugin.bundled.RateLimitPlugin;
 import io.javalin.plugin.bundled.RouteOverviewPlugin;
@@ -206,10 +207,21 @@ public final class CwmsDataApi {
             config.routes
                 .beforeMatched(authenticator)
                 .beforeMatched(cdaAccessManager)
-                .beforeMatched(ctx -> {
+                .before(ctx -> { // we should also rate limit non-matched
                     if (CdaAccessManager.getApiPrincipal(ctx) == null) {
+                        // NOTE: this becomes the global maximum rate.
+                        // Endpoints may set stricter limits.
+                        // They may not set looser limits.
+                        ctx.header("RateLimit-Policy", "\"default\";q=100;w=60");
                         ctx.with(RateLimitPlugin.class).requestPerTimeUnit(REQUEST_LIMIT, REQUEST_LIMIT_UNIT);
                     }
+                })
+                .exception(TooManyRequestsResponse.class, (e, ctx) -> {
+                    if (ctx.header("Rety-After") == null) {
+                        // default if an endpoint doesn't set their own.
+                        ctx.header("Retry-After", "60"); // Seconds to wait
+                    }
+                    ctx.status(e.getStatus()).result(e.getMessage());
                 })
                 .before(ctx -> totalRequests.mark())
                 .before(ctx -> {
