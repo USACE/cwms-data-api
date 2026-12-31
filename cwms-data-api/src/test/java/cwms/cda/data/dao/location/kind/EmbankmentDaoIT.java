@@ -32,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.LookupType;
@@ -64,7 +65,7 @@ final class EmbankmentDaoIT extends ProjectStructureIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext context = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             try {
                 locationsDao.storeLocation(EMBANK_LOC1, false);
                 locationsDao.storeLocation(EMBANK_LOC2, false);
@@ -81,7 +82,7 @@ final class EmbankmentDaoIT extends ProjectStructureIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext context = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             try {
                 locationsDao.deleteLocation(EMBANK_LOC1.getName(), OFFICE_ID, true);
                 locationsDao.deleteLocation(EMBANK_LOC2.getName(), OFFICE_ID, true);

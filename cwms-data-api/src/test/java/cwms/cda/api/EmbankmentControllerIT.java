@@ -26,7 +26,8 @@ package cwms.cda.api;
 
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.location.kind.Embankment;
@@ -87,7 +88,7 @@ final class EmbankmentControllerIT extends DataApiTestIT {
         databaseLink.connection(c -> {
             try {
                 DSLContext context = getDslContext(c, EMBANKMENT_LOC.getOfficeId());
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 PROJECT_OBJ_T projectObjT = buildProject();
                 CWMS_PROJECT_PACKAGE.call_STORE_PROJECT(context.configuration(), projectObjT, "T");
                 locationsDao.storeLocation(EMBANKMENT_LOC, false);
@@ -103,7 +104,7 @@ final class EmbankmentControllerIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext context = getDslContext(c, EMBANKMENT_LOC.getOfficeId());
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             try {
                 locationsDao.deleteLocation(EMBANKMENT_LOC.getName(), EMBANKMENT_LOC.getOfficeId(), true);
 

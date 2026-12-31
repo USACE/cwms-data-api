@@ -17,6 +17,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.geojson.GeometryCollection;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -132,6 +133,29 @@ class LocationTest
 			assertTrue(missingFields.contains("latitude"));
 			assertTrue(missingFields.contains("longitude"));
 		}
+	}
+
+	@Test
+	void geometryIsStoredAndCopied() throws Exception {
+		ObjectMapper mapper = JsonV1.buildObjectMapper();
+		String input = "{\"type\":\"GeometryCollection\",\"geometries\":["
+			+ "{\"type\":\"Point\",\"coordinates\":[-121.5,38.5]}]}";
+		GeometryCollection geometry = mapper.readValue(input, GeometryCollection.class);
+		Location location = new Location.Builder("LRL", "TEST_LOCATION")
+			.withGeometry(geometry)
+			.build();
+		assertTrue(location.getGeometry().isPresent());
+		assertEquals(mapper.readTree(input), mapper.valueToTree(location.getGeometry().get()));
+		Location copy = new Location.Builder(location).build();
+		assertTrue(copy.getGeometry().isPresent());
+		assertEquals(mapper.readTree(input), mapper.valueToTree(copy.getGeometry().get()));
+	}
+
+	@Test
+	void geometryIsAbsentWhenNotProvided() {
+		Location location = buildTestLocation();
+		assertFalse(location.getGeometry().isPresent());
+		assertFalse(new Location.Builder(location).build().getGeometry().isPresent());
 	}
 
 	@Test

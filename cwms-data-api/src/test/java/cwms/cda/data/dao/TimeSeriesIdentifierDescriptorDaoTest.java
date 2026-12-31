@@ -136,7 +136,7 @@ class TimeSeriesIdentifierDescriptorDaoTest {
 
         DSLContext dsl = getDslContext(OFFICE);
 
-        LocationsDaoImpl locationsDao = new LocationsDaoImpl(dsl);
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(dsl);
         locationsDao.storeLocation(location, false);
 
     }
@@ -144,7 +144,7 @@ class TimeSeriesIdentifierDescriptorDaoTest {
     private void deleteLocation(Location location) throws Exception {
         DSLContext dsl = getDslContext(OFFICE);
 
-        LocationsDaoImpl locationsDao = new LocationsDaoImpl(dsl);
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(dsl);
         locationsDao.deleteLocation(location.getName(), location.getOfficeId());
 
     }

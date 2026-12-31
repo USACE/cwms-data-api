@@ -35,7 +35,8 @@ import cwms.cda.api.enums.Nation;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.location.kind.Turbine;
@@ -80,7 +81,7 @@ final class TurbineDaoIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
                 DSLContext context = getDslContext(c, OFFICE);
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 try {
                     CWMS_PROJECT_PACKAGE.call_STORE_PROJECT(context.configuration(), buildProject(PROJECT_LOC), "T");
                     CWMS_PROJECT_PACKAGE.call_STORE_PROJECT(context.configuration(), buildProject(PROJECT_LOC2), "T");
@@ -116,7 +117,7 @@ final class TurbineDaoIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(turbine.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(turbine.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }
@@ -135,7 +136,7 @@ final class TurbineDaoIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(project.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(project.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }

@@ -66,7 +66,7 @@ public class LocationLevelsDaoTest extends DaoTest
         Location location;
         try {
             levelToStore = buildExampleLevel("TEST_LOC");
-            LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(getConnection(), OFFICE_ID));
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(), OFFICE_ID));
             location = buildTestLocation("TEST_LOC");
             locationsDao.storeLocation(location, false);
             LocationLevelsDao levelsDao = new LocationLevelsDaoImpl(getDslContext(getConnection(), OFFICE_ID));
@@ -89,7 +89,7 @@ public class LocationLevelsDaoTest extends DaoTest
     {
         LocationLevelsDao levelsDao = new LocationLevelsDaoImpl(getDslContext(getConnection(), "LRL"));
         LocationLevel levelToStore = buildExampleLevel("TEST_LOC5");
-        LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(getConnection(), OFFICE_ID));
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(), OFFICE_ID));
         Location location = buildTestLocation("TEST_LOC5");
         locationsDao.storeLocation(location, false);
         levelsDao.storeLocationLevel(levelToStore);
@@ -105,7 +105,7 @@ public class LocationLevelsDaoTest extends DaoTest
         SeasonalLocationLevel updatedLocationLevel = null;
         SeasonalLocationLevel existingLocationLevel = null;
         LocationLevel levelToStore = buildExampleLevel("TEST_LOC6");
-        LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(getConnection(), OFFICE_ID));
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(), OFFICE_ID));
         LocationLevelsDao levelsDao = new LocationLevelsDaoImpl(getDslContext(getConnection(), OFFICE_ID));
         Location location = buildTestLocation("TEST_LOC6");
         try {
@@ -323,7 +323,7 @@ public class LocationLevelsDaoTest extends DaoTest
 
     private void deleteLocation(Location location) throws Exception
     {
-        LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(getConnection(), "LRL"));
+        LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(getConnection(), "LRL"));
         locationsDao.deleteLocation(location.getName(), location.getOfficeId());
     }
 

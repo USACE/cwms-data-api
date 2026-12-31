@@ -34,7 +34,8 @@ import cwms.cda.api.enums.Nation;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao.DeleteMethod;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.LookupTypeDao;
 import cwms.cda.data.dao.project.ProjectDao;
 import cwms.cda.data.dto.CwmsId;
@@ -83,7 +84,7 @@ class WaterContractDaoTestIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> db = CwmsDataApiSetupCallback.getDatabaseLink();
         db.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl dao = new LocationsDaoImpl(ctx);
+            LocationsDao dao = LocationsDaoFactory.getLocationsDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             try {
@@ -104,7 +105,7 @@ class WaterContractDaoTestIT extends DataApiTestIT {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
             ProjectDao projectDao = new ProjectDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
-            LocationsDaoImpl locationDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationDao = LocationsDaoFactory.getLocationsDao(ctx);
             projectDao.delete(OFFICE_ID, testProject.getLocation().getName(), DeleteRule.DELETE_ALL);
             locationDao.deleteLocation(testLocation.getName(), testLocation.getOfficeId(), false);
             lookupTypeDao.deleteLookupType("AT_WS_CONTRACT_TYPE", "WS_CONTRACT_TYPE", OFFICE_ID,
@@ -120,7 +121,7 @@ class WaterContractDaoTestIT extends DataApiTestIT {
         db.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
             WaterContractDao dao = new WaterContractDao(ctx);
-            LocationsDaoImpl locationDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationDao = LocationsDaoFactory.getLocationsDao(ctx);
             for (WaterUserContract waterUserContract : waterUserContractList) {
                 dao.deleteWaterContract(waterUserContract, DELETE_ACTION);
                 locationDao.deleteLocation(waterUserContract.getPumpInLocation().getPumpLocation().getName(),

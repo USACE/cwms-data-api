@@ -37,7 +37,8 @@ import static org.hamcrest.Matchers.nullValue;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.location.kind.LocationUtil;
 import cwms.cda.data.dao.location.kind.TurbineDao;
 import cwms.cda.data.dto.CwmsId;
@@ -107,7 +108,7 @@ final class TurbineChangesControllerIT extends DataApiTestIT {
         databaseLink.connection(c -> {
             try {
                 DSLContext context = getDslContext(c, OFFICE);
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
                 PROJECT_OBJ_T projectObjT = buildProject();
                 CWMS_PROJECT_PACKAGE.call_STORE_PROJECT(context.configuration(), projectObjT, "T");
                 locationsDao.storeLocation(TURBINE_LOC, false);
@@ -284,7 +285,7 @@ final class TurbineChangesControllerIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(turbine.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(turbine.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }
@@ -303,7 +304,7 @@ final class TurbineChangesControllerIT extends DataApiTestIT {
         }
 
         try {
-            new LocationsDaoImpl(context).deleteLocation(project.getName(), OFFICE, true);
+            LocationsDaoFactory.getLocationsDao(context).deleteLocation(project.getName(), OFFICE, true);
         } catch (NotFoundException ex) {
             /* this is only an error within the tests themselves */
         }

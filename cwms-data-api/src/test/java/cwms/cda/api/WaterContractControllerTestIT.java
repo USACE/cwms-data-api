@@ -30,7 +30,8 @@ import cwms.cda.api.enums.Nation;
 import cwms.cda.api.watersupply.WaterContractCreateController;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao.DeleteMethod;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.LookupTypeDao;
 import cwms.cda.data.dao.project.ProjectDao;
 import cwms.cda.data.dao.watersupply.WaterContractDao;
@@ -119,7 +120,7 @@ class WaterContractControllerTestIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
             WaterContractDao waterContractDao = new WaterContractDao(ctx);
@@ -141,7 +142,7 @@ class WaterContractControllerTestIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
             LookupTypeDao lookupTypeDao = new LookupTypeDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             WaterContractDao waterContractDao = new WaterContractDao(ctx);

@@ -33,7 +33,7 @@ import cwms.cda.api.enums.Nation;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.LocationsDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.StreamDao;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.CwmsId;
@@ -126,7 +126,7 @@ class BasinDaoIT extends DataApiTestIT {
             db.connection(c -> {
                 StreamDao streamDao = new StreamDao(getDslContext(c, OFFICE_ID));
                 streamDao.deleteStream(testStream.getId().getOfficeId(), testStream.getId().getName(), DeleteRule.DELETE_ALL);
-                LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(c, OFFICE_ID));
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(c, OFFICE_ID));
                 locationsDao.deleteLocation(testStream.getId().getName(), testStream.getId().getOfficeId(), true);
             });
         } catch (SQLException e) {
@@ -142,7 +142,7 @@ class BasinDaoIT extends DataApiTestIT {
                 Location location = it.next();
                 CwmsDatabaseContainer<?> db = CwmsDataApiSetupCallback.getDatabaseLink();
                 db.connection(c -> {
-                    LocationsDao locationsDao = new LocationsDaoImpl(getDslContext(c, OFFICE_ID));
+                    LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(c, OFFICE_ID));
                     locationsDao.deleteLocation(location.getName(), location.getOfficeId(), true);
                 });
                 it.remove();
@@ -171,7 +171,7 @@ class BasinDaoIT extends DataApiTestIT {
         }
         db.connection(c -> {
             try {
-                LocationsDaoImpl locationsDao = new LocationsDaoImpl(getDslContext(c, OFFICE_ID));
+                LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(getDslContext(c, OFFICE_ID));
                 locationsDao.storeLocation(location, false);
                 if (!kind.equalsIgnoreCase("STREAM")) {
                     locationsCreated.add(location);

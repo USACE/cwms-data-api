@@ -24,7 +24,8 @@ import com.google.common.flogger.FluentLogger;
 import cwms.cda.api.errors.NotFoundException;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.LocationGroupDao;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dto.CwmsId;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.location.kind.Outlet;
@@ -189,7 +190,7 @@ class OutletDaoIT extends BaseOutletDaoIT {
             dao.deleteOutlet(TG_LOC4_ID.getOfficeId(), TG_LOC4_ID.getName(), DeleteRule.DELETE_KEY);
 
             //Location gets renamed, so let's delete the new location, then store the old one.
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(context);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(context);
             locationsDao.deleteLocation(TG_LOC4_ID.getName(), TG_LOC4_ID.getOfficeId(), true);
             try {
                 locationsDao.storeLocation(TAINTER_GATE_3_LOC, false);

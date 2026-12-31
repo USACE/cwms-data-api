@@ -37,7 +37,8 @@ import static org.hamcrest.Matchers.is;
 import cwms.cda.api.enums.Nation;
 import cwms.cda.data.dao.DeleteRule;
 import cwms.cda.data.dao.JooqDao.DeleteMethod;
-import cwms.cda.data.dao.LocationsDaoImpl;
+import cwms.cda.data.dao.LocationsDao;
+import cwms.cda.data.dao.LocationsDaoFactory;
 import cwms.cda.data.dao.project.ProjectDao;
 import cwms.cda.data.dto.Location;
 import cwms.cda.data.dto.project.Project;
@@ -116,7 +117,7 @@ class WaterUserControllerTestIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             try {
                 locationsDao.storeLocation(projectLocation, false);
@@ -132,7 +133,7 @@ class WaterUserControllerTestIT extends DataApiTestIT {
         CwmsDatabaseContainer<?> databaseLink = CwmsDataApiSetupCallback.getDatabaseLink();
         databaseLink.connection(c -> {
             DSLContext ctx = getDslContext(c, OFFICE_ID);
-            LocationsDaoImpl locationsDao = new LocationsDaoImpl(ctx);
+            LocationsDao locationsDao = LocationsDaoFactory.getLocationsDao(ctx);
             ProjectDao projectDao = new ProjectDao(ctx);
             projectDao.delete(WATER_USER.getProjectId().getOfficeId(), WATER_USER.getProjectId().getName(),
                     DeleteRule.DELETE_ALL);

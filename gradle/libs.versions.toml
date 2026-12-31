@@ -18,6 +18,7 @@ tomcat = "9.0.121"
 swagger-core = "2.2.23"
 jackson = "2.22.4"
 geojson-jackson = "1.14"
+jts = "1.20.0"
 dropwizard = "4.2.12"
 prometheus_client = "1.6.1"
 owasp = "20260101.1"
@@ -84,6 +85,7 @@ cwms-ratings-io-xml = { module = "mil.army.usace.hec:hec-cwms-ratings-io-xml", v
 cwms-ratings-io-jdbc = { module = "mil.army.usace.hec:hec-cwms-ratings-io-jdbc", version.ref = "cwms-ratings" }
 owasp-sanitizer = { module = "com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer", version.ref = "owasp" }
 geojson-jackson = { module = "de.grundid.opendatalab:geojson-jackson", version.ref = "geojson-jackson" }
+jts-io-common = { module = "org.locationtech.jts.io:jts-io-common", version.ref = "jts" }
 javalin-core = { module = "io.javalin:javalin", version.ref = "javalin" }
 javalin-context-mock = { module = "io.javalin:javalin-context-mock", version.ref = "javalin" }
 javalin-openapi-annotation-processor = { module = "io.javalin.community.openapi:openapi-annotation-processor", version.ref = "javalin" }
