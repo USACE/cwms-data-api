@@ -275,13 +275,13 @@ public class ApiKeyControllerTestIT extends DataApiTestIT {
     @Test
     @Order(5)
     public void test_key_usage() throws Exception {
-
-        createLocation("ApiKey-Test Location",true,"SPK");
+        final String testLocName = "ApiKey-TestLoc";
+        createLocation(testLocName,true,"SPK");
         String json = loadResourceAsString("cwms/cda/api/location_create_spk.json");
         Location location = new Location.Builder(Formats.parseContent(Formats.parseHeader(Formats.JSON, Location.class),
             json, Location.class))
                 .withOfficeId("SPK")
-                .withName(getClass().getSimpleName())
+                .withName(testLocName)
                 .build();
         String serializedLocation = JsonV1.buildObjectMapper().writeValueAsString(location);
 
@@ -321,7 +321,7 @@ public class ApiKeyControllerTestIT extends DataApiTestIT {
         .when()
             .redirects().follow(true)
             .redirects().max(3)
-            .put("/locations/{location-id}",updateLocation.getName())
+            .patch("/locations/{location-id}", updateLocation.getName())
         .then()
             .log().ifValidationFails(LogDetail.ALL,true)
             .assertThat()
@@ -337,7 +337,7 @@ public class ApiKeyControllerTestIT extends DataApiTestIT {
         .when()
             .redirects().follow(true)
             .redirects().max(3)
-            .put("/locations/{location-id}",updateLocation.getName())
+            .patch("/locations/{location-id}",updateLocation.getName())
         .then()
             .log().ifValidationFails(LogDetail.ALL,true)
             .assertThat()

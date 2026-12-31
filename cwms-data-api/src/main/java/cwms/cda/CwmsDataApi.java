@@ -53,11 +53,13 @@ import io.javalin.config.RoutesConfig;
 import io.javalin.security.RouteRole;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Header;
+import io.javalin.http.TooManyRequestsResponse;
 import io.javalin.openapi.plugin.OpenApiPlugin;
 import io.javalin.plugin.bundled.RateLimitPlugin;
 import io.javalin.plugin.bundled.RouteOverviewPlugin;
 import io.opentelemetry.api.trace.Span;
 import io.swagger.v3.oas.models.PathItem;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -66,6 +68,7 @@ import java.nio.file.Path;
 import java.time.DateTimeException;
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
@@ -107,6 +110,10 @@ public final class CwmsDataApi {
     public static final String PROVIDER_KEY = "cwms.dataapi.access.provider";
     public static final String DEFAULT_OFFICE_KEY = "cwms.dataapi.default.office";
     public static final String DEFAULT_PROVIDER = "MultipleAccessManager";
+    // specify the maximum number of requests allowed per time unit
+    public static final String REQUEST_LIMIT_KEY = "cwms.dataapi.request.limit";
+    private static final int REQUEST_LIMIT = Integer.parseInt(System.getProperty(REQUEST_LIMIT_KEY, "100"));
+    private static final TimeUnit REQUEST_LIMIT_UNIT = TimeUnit.MINUTES;
 
     public static String getApiVersion() {
         return VERSION != null ? VERSION : "Not Yet Known";
@@ -198,8 +205,24 @@ public final class CwmsDataApi {
             config.appData(CwmsDataApiAttributes.OFFICE_ID_KEY, officeFromContext(context));
             config.registerPlugin(new RouteOverviewPlugin(o -> {}));
             config.routes
-                .before(authenticator) // *always run*
-                .beforeMatched(cdaAccessManager) // only matters on things that exist.
+                .beforeMatched(authenticator)
+                .beforeMatched(cdaAccessManager)
+                .beforeMatched(ctx -> {
+                    if (CdaAccessManager.getApiPrincipal(ctx) == null) {
+                        // NOTE: this becomes the global maximum rate.
+                        // Endpoints may set stricter limits.
+                        // They may not set looser limits.
+                        ctx.header("RateLimit-Policy", "\"default\";q=100;w=60");
+                        ctx.with(RateLimitPlugin.class).requestPerTimeUnit(REQUEST_LIMIT, REQUEST_LIMIT_UNIT);
+                    }
+                })
+                .exception(TooManyRequestsResponse.class, (e, ctx) -> {
+                    if (ctx.header("Rety-After") == null) {
+                        // default if an endpoint doesn't set their own.
+                        ctx.header("Retry-After", "60"); // Seconds to wait
+                    }
+                    ctx.status(e.getStatus()).result(e.getMessage());
+                })
                 .before(ctx -> totalRequests.mark())
                 .before(ctx -> {
                     ctx.attribute(CwmsDataApiAttributes.POLICY_FACTORY_KEY.getId(), sanitizer);

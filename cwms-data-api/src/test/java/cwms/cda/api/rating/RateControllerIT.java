@@ -262,9 +262,9 @@ final class RateControllerIT extends DataApiTestIT {
 
         // Expecting to hit the rate limit
         String body = getAppropriateInputTimeSeriesData(endpointPath);
-
+        int code = 0;
         for (int i = 0; i < 150; i++) {
-            int code = given()
+            code = given()
                 .accept(JSON)
                 .contentType(JSON)
                 .body(body)
@@ -280,7 +280,8 @@ final class RateControllerIT extends DataApiTestIT {
                 break;
             }
         }
-        assertTrue(rateLimit);
+        final int codeForReport = code;
+        assertTrue(rateLimit, () -> "Was " + codeForReport);
     }
 
     @ParameterizedTest
