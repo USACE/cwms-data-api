@@ -37,6 +37,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isOneOf;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -1369,7 +1370,9 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_OK))
             .body("description", equalTo("USACE National Standard Naming Convention"))
-            .body("assigned-time-series.size()", equalTo(2));
+            .body("assigned-time-series.size()", equalTo(2))
+            .body("assigned-time-series[0].timeseries-id", isOneOf(assignedTimeSeries2.getTimeseriesId(), assignedTimeSeries.getTimeseriesId()))
+            .body("assigned-time-series[1].timeseries-id", isOneOf(assignedTimeSeries.getTimeseriesId(), assignedTimeSeries2.getTimeseriesId()));
 
         patch = new TimeSeriesGroupPatch.Builder()
             .withId(groupId)
@@ -1380,8 +1383,7 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .withTimeSeriesCategory(category)
             .withMembership(new TimeSeriesGroupMembership.Builder()
                 .withUnassign(Arrays.asList(
-                    CwmsId.buildCwmsId(officeId, assignedTimeSeries.getTimeseriesId()),
-                    CwmsId.buildCwmsId(officeId, assignedTimeSeries2.getTimeseriesId())))
+                    CwmsId.buildCwmsId(officeId, assignedTimeSeries.getTimeseriesId())))
                 .build())
             .build();
 
@@ -1393,7 +1395,7 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .accept(format)
             .contentType(Formats.JSON)
             .header("Authorization", user.toHeaderValue())
-            .queryParam(REPLACE_ASSIGNED_TS, true)
+            .queryParam(REPLACE_ASSIGNED_TS, false)
             .body(newGroupJson2)
         .when()
             .redirects().follow(true)
@@ -1403,5 +1405,25 @@ final class TimeSeriesGroupControllerV2TestIT extends DataApiTestIT {
             .log().ifValidationFails(LogDetail.ALL, true)
         .assertThat()
             .statusCode(is(HttpServletResponse.SC_OK));
+
+        // Retrieve the group and assert the changes
+        given()
+            .log().ifValidationFails(LogDetail.ALL, true)
+            .accept(Formats.JSONV1)
+            .contentType(Formats.JSONV1)
+            .queryParam(OFFICE, officeId)
+            .queryParam(GROUP_OFFICE_ID, CWMS_OFFICE)
+            .queryParam(CATEGORY_OFFICE_ID, CWMS_OFFICE)
+        .when()
+            .redirects().follow(true)
+            .redirects().max(3)
+            .get(String.format("/v2/timeseries/group/%s/%s", CWMS_OFFICE, newGroup.getId()))
+        .then()
+            .log().ifValidationFails(LogDetail.ALL, true)
+        .assertThat()
+            .statusCode(is(HttpServletResponse.SC_OK))
+            .body("description", equalTo("USACE National Standard Naming Convention"))
+            .body("assigned-time-series.size()", equalTo(1))
+            .body("assigned-time-series[0].timeseries-id", equalTo(assignedTimeSeries2.getTimeseriesId()));
     }
 }
