@@ -207,7 +207,7 @@ public final class CwmsDataApi {
             config.routes
                 .beforeMatched(authenticator)
                 .beforeMatched(cdaAccessManager)
-                .before(ctx -> { // we should also rate limit non-matched
+                .beforeMatched(ctx -> {
                     if (CdaAccessManager.getApiPrincipal(ctx) == null) {
                         // NOTE: this becomes the global maximum rate.
                         // Endpoints may set stricter limits.
